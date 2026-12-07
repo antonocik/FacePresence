@@ -10,7 +10,7 @@ $env = [
     'DB_USER' => 'facepresence',
     'DB_PASS' => 'facepresence123',
     'APP_DATA_DIR' => '',
-    'PYTHON_BIN' => 'python3',
+    'PYTHON_BIN' => DIRECTORY_SEPARATOR === '\\' ? 'python' : 'python3',
 ];
 $envPath = dirname(__DIR__) . '/.env';
 if (is_file($envPath)) {

@@ -10,6 +10,6 @@ return [
         'pass' => getenv('DB_PASS') !== false ? (string) getenv('DB_PASS') : 'facepresence123',
     ],
     'data_dir' => getenv('APP_DATA_DIR') ?: __DIR__ . '/storage',
-    'python' => getenv('PYTHON_BIN') ?: 'python3',
+    'python' => getenv('PYTHON_BIN') ?: (DIRECTORY_SEPARATOR === '\\' ? 'python' : 'python3'),
     'debug' => filter_var(getenv('APP_DEBUG') ?: '0', FILTER_VALIDATE_BOOL),
 ];

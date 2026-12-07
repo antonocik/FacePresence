@@ -28,6 +28,7 @@ $rootPass = array_key_exists('root-pass', $args)
 $dbName = $args['db'] ?? 'facepresence';
 $appUser = $args['app-user'] ?? 'facepresence';
 $appPass = array_key_exists('app-pass', $args) ? $args['app-pass'] : 'facepresence123';
+$python = $args['python'] ?? (DIRECTORY_SEPARATOR === '\\' ? 'python' : 'python3');
 
 if (!preg_match('/^[A-Za-z0-9_]+$/', $dbName) || !preg_match('/^[A-Za-z0-9_]+$/', $appUser)) {
     fwrite(STDERR, "Nama database/user hanya boleh huruf, angka, dan garis bawah.\n");
@@ -87,7 +88,7 @@ $envTemplate = is_file($envPath)
     ? (string) file_get_contents($envPath)
     : (string) file_get_contents(dirname(__DIR__) . '/.env.example');
 
-foreach (['DB_HOST' => $host, 'DB_PORT' => $port, 'DB_NAME' => $dbName, 'DB_USER' => $appUser, 'DB_PASS' => $appPass] as $key => $value) {
+foreach (['DB_HOST' => $host, 'DB_PORT' => $port, 'DB_NAME' => $dbName, 'DB_USER' => $appUser, 'DB_PASS' => $appPass, 'PYTHON_BIN' => $python] as $key => $value) {
     if (preg_match('/^' . preg_quote($key, '/') . '=.*$/m', $envTemplate)) {
         $envTemplate = (string) preg_replace('/^' . preg_quote($key, '/') . '=.*$/m', $key . '=' . $value, $envTemplate);
     } else {

@@ -210,6 +210,9 @@ pastikan `python3 -c "import cv2; print(cv2.__version__)"` berhasil. Modul
 `cv2.face` hanya tersedia pada paket `opencv-contrib-python-headless`. Pastikan
 juga `proc_open` tidak ada di `disable_functions` pada `php.ini`.
 
+**Python tidak ditemukan (Windows)** — jalankan `python --version`. Jika tidak
+dikenali, coba `py --version`, lalu isi `.env` dengan `PYTHON_BIN=py`.
+
 **419 Sesi kedaluwarsa** — token CSRF hilang/kedaluwarsa. Muat ulang halaman.
 
 **`SQLSTATE[HY000] [1045] Access denied for user 'facepresence'`** — user atau
