@@ -90,6 +90,31 @@ pip install -r requirements.txt
 PORT=12000 ./run.sh      # port lain
 ```
 
+### Windows (PowerShell)
+
+`run.sh` hanya untuk Linux/macOS. Di Windows gunakan `run.ps1` atau jalankan
+Uvicorn langsung:
+
+```powershell
+cd "C:\path\ke\facepresence"
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1        # jika diblokir: Set-ExecutionPolicy -Scope Process Bypass
+pip install -r requirements.txt
+
+python -m app.seed --with-demo-face
+.\run.ps1                            # http://localhost:8000
+.\run.ps1 -Port 12000                # port lain
+```
+
+Tanpa skrip:
+
+```powershell
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Jika `pip install` gagal pada OpenCV untuk Python 3.14, buat venv dengan Python
+3.12/3.13: `py -3.13 -m venv .venv` lalu ulangi instalasi.
+
 Buka `http://localhost:8000`. Akun admin default:
 
 | Username | Password |
