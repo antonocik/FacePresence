@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% set page_title = "Tambah Karyawan" if mode == "new" else "Edit Karyawan" %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ "Tambah Karyawan" if mode == "new" else "Edit Karyawan" }}</h1>
+    <p class="sub">{{ "Lengkapi data karyawan, lalu daftarkan wajahnya." if mode == "new" else "Perbarui informasi karyawan." }}</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="{{ '/employees' if mode == 'new' else '/employees/' ~ employee.id }}">Kembali</a>
+  </div>
+</div>
+
+{% if error %}
+<div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+
+<div class="card card-pad">
+  <form method="post" action="{{ '/employees/new' if mode == 'new' else '/employees/' ~ employee.id ~ '/edit' }}">
+    <div class="form-grid">
+      <div class="field">
+        <label for="employee_code">Kode Karyawan <span style="color:#dc2626">*</span></label>
+        <input class="input" id="employee_code" name="employee_code" value="{{ values.employee_code or '' }}" placeholder="Contoh: EMP-001" required>
+      </div>
+      <div class="field">
+        <label for="full_name">Nama Lengkap <span style="color:#dc2626">*</span></label>
+        <input class="input" id="full_name" name="full_name" value="{{ values.full_name or '' }}" placeholder="Nama lengkap karyawan" required>
+      </div>
+      <div class="field">
+        <label for="department">Departemen</label>
+        <input class="input" id="department" name="department" value="{{ values.department or '' }}" placeholder="Contoh: Operasional" list="department-list">
+        <datalist id="department-list">
+          <option value="Manajemen"><option value="SDM"><option value="Keuangan">
+          <option value="Operasional"><option value="Pemasaran"><option value="Teknologi">
+        </datalist>
+      </div>
+      <div class="field">
+        <label for="position">Jabatan</label>
+        <input class="input" id="position" name="position" value="{{ values.position or '' }}" placeholder="Contoh: Staff Admin">
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input class="input" type="email" id="email" name="email" value="{{ values.email or '' }}" placeholder="nama@perusahaan.com">
+      </div>
+      <div class="field">
+        <label for="phone">Nomor Telepon</label>
+        <input class="input" id="phone" name="phone" value="{{ values.phone or '' }}" placeholder="08xxxxxxxxxx">
+      </div>
+      <div class="field full">
+        <label class="check">
+          <input type="checkbox" name="is_active" value="1" {{ 'checked' if values.is_active is not defined or values.is_active }}>
+          Karyawan aktif (dapat melakukan absensi)
+        </label>
+      </div>
+    </div>
+    <div class="form-actions">
+      <a class="btn btn-ghost" href="/employees">Batal</a>
+      <button class="btn btn-primary" type="submit">{{ "Simpan & Lanjut Daftarkan Wajah" if mode == "new" else "Simpan Perubahan" }}</button>
+    </div>
+  </form>
+</div>
+
+{% if mode == "new" %}
+<div class="hint-box mt-18">
+  <strong>Langkah berikutnya:</strong> setelah data tersimpan, Anda akan diarahkan ke halaman detail untuk mengambil 5 sampel wajah melalui kamera. Sampel inilah yang dipakai kiosk untuk mengenali karyawan.
+</div>
+{% endif %}
+{% endblock %}

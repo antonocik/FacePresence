@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% set page_title = employee.full_name %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ employee.full_name }}</h1>
+    <p class="sub">{{ employee.position or 'Karyawan' }} · {{ employee.department or 'Tanpa departemen' }}</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="/employees">Kembali</a>
+    <a class="btn btn-primary" href="/employees/{{ employee.id }}/edit">Edit Data</a>
+  </div>
+</div>
+
+<div class="grid grid-1-2">
+  <div class="card profile-card">
+    <div class="avatar avatar-lg">
+      <span>{{ employee.initials }}</span>
+      {% if employee.face_label %}
+      <img src="/employees/{{ employee.id }}/photo" alt="" onerror="this.remove()">
+      {% endif %}
+    </div>
+    <h2>{{ employee.full_name }}</h2>
+    <div class="role">{{ employee.position or 'Karyawan' }}</div>
+    <div class="chip-row" style="justify-content:center;margin-top:12px">
+      {% if employee.is_active %}
+      <span class="badge badge-approved">Aktif</span>
+      {% else %}
+      <span class="badge badge-neutral">Nonaktif</span>
+      {% endif %}
+      {% if samples %}
+      <span class="badge badge-hadir">Wajah terdaftar</span>
+      {% else %}
+      <span class="badge badge-pending">Wajah belum terdaftar</span>
+      {% endif %}
+    </div>
+
+    <div class="profile-meta">
+      <div class="item"><span>Kode</span><strong>{{ employee.employee_code }}</strong></div>
+      <div class="item"><span>Departemen</span><strong>{{ employee.department or '-' }}</strong></div>
+      <div class="item"><span>Email</span><strong>{{ employee.email or '-' }}</strong></div>
+      <div class="item"><span>Telepon</span><strong>{{ employee.phone or '-' }}</strong></div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="flex gap-10" style="justify-content:center;flex-wrap:wrap">
+      <form method="post" action="/employees/{{ employee.id }}/toggle">
+        <button class="btn btn-sm" type="submit">{{ "Nonaktifkan" if employee.is_active else "Aktifkan" }}</button>
+      </form>
+      <form method="post" action="/employees/{{ employee.id }}/delete" data-confirm="Hapus karyawan {{ employee.full_name }} beserta seluruh riwayat absensinya?">
+        <button class="btn btn-sm btn-danger" type="submit">Hapus Karyawan</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card" id="enrollPanel" data-employee-id="{{ employee.id }}">
+    <div class="card-head">
+      <div>
+        <h3>Pendaftaran Wajah</h3>
+        <div class="sub">Ambil 5 sampel wajah untuk mengenali karyawan di kiosk</div>
+      </div>
+      <div class="spacer"></div>
+      {% if samples %}
+      <span class="badge badge-hadir">{{ samples }} sampel</span>
+      {% else %}
+      <span class="badge badge-pending">Belum ada sampel</span>
+      {% endif %}
+    </div>
+    <div class="card-pad">
+      <div class="camera-box" id="cameraBox">
+        <video id="enrollVideo" autoplay playsinline muted hidden></video>
+        <div class="camera-placeholder" id="cameraPlaceholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3.4"/></svg>
+          <div>Kamera belum aktif</div>
+        </div>
+        <div class="camera-overlay" id="cameraOverlay" hidden>
+          <div class="face-guide"></div>
+        </div>
+        <div class="camera-badge">Kamera pendaftaran</div>
+      </div>
+
+      <div class="capture-progress" id="captureProgress">
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+
+      <div class="alert" id="enrollMessage" hidden></div>
+
+      <div class="flex gap-10 mt-10" style="flex-wrap:wrap;align-items:center">
+        <button class="btn" id="startCameraBtn" type="button">Aktifkan Kamera</button>
+        <button class="btn btn-primary" id="captureBtn" type="button" disabled>Ambil 5 Sampel</button>
+        <label class="btn btn-ghost" style="cursor:pointer">
+          Unggah Foto
+          <input type="file" id="fileInput" accept="image/*" multiple hidden>
+        </label>
+        {% if samples %}
+        <form method="post" action="/employees/{{ employee.id }}/face/reset" data-confirm="Hapus semua sampel wajah {{ employee.full_name }}? Karyawan tidak akan dikenali di kiosk sampai didaftarkan ulang." style="margin-left:auto">
+          <button class="btn btn-danger btn-sm" type="submit">Reset Wajah</button>
+        </form>
+        {% endif %}
+      </div>
+
+      {% if samples %}
+      <div class="section-title mt-16">Sampel tersimpan</div>
+      <div class="sample-strip">
+        {% for index in range(samples) %}
+        <img src="/employees/{{ employee.id }}/face/samples/{{ index }}" alt="Sampel {{ index + 1 }}" loading="lazy">
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="hint-box mt-16">
+        <strong>Tips pendaftaran:</strong> hadapkan wajah lurus ke kamera, pastikan pencahayaan cukup, lepas masker/kacamata gelap, dan ambil sampel di tempat yang sama seperti saat absen. Jika kamera tidak tersedia, gunakan <em>Unggah Foto</em> (1–8 foto wajah yang jelas).
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-18">
+  <div class="card-head">
+    <div>
+      <h3>Riwayat Absensi</h3>
+      <div class="sub">30 catatan terakhir</div>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn btn-sm" href="/attendance?employee_id={{ employee.id }}">Lihat semua</a>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>Masuk</th>
+          <th>Pulang</th>
+          <th>Durasi</th>
+          <th>Status</th>
+          <th>Metode</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for record in attendances %}
+        <tr>
+          <td class="nowrap">{{ record.date | tanggal }}</td>
+          <td class="tabular">{{ record.check_in | jam }}</td>
+          <td class="tabular">{{ record.check_out | jam }}</td>
+          <td class="tabular">{{ record.work_seconds | durasi }}</td>
+          <td><span class="badge badge-{{ record.status }}">{{ record.status | status_label }}</span></td>
+          <td class="muted">{{ record.method | title }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6"><div class="empty"><p>Belum ada riwayat absensi.</p></div></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/enroll.js"></script>
+{% endblock %}
