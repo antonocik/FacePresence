@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, time
+from datetime import datetime, time, timedelta, timezone, tzinfo
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
@@ -24,12 +24,22 @@ DEFAULT_SETTINGS: dict[str, str] = {
 WORK_DAY_NAMES = {1: "Senin", 2: "Selasa", 3: "Rabu", 4: "Kamis", 5: "Jumat", 6: "Sabtu", 7: "Minggu"}
 
 
+FALLBACK_UTC_OFFSETS = {
+    "Asia/Jakarta": 7,
+    "Asia/Makassar": 8,
+    "Asia/Jayapura": 9,
+    "Asia/Singapore": 8,
+    "UTC": 0,
+}
+
+
 @lru_cache(maxsize=8)
-def _zone(name: str) -> ZoneInfo:
+def _zone(name: str) -> tzinfo:
     try:
         return ZoneInfo(name)
     except Exception:
-        return ZoneInfo("Asia/Jakarta")
+        # Sistem tanpa database tzdata: pakai offset tetap agar aplikasi tetap jalan.
+        return timezone(timedelta(hours=FALLBACK_UTC_OFFSETS.get(name, 7)))
 
 
 def get_settings(db: Session) -> dict[str, str]:

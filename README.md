@@ -221,6 +221,12 @@ berbeda. Jangan mendaftarkan foto yang sama untuk beberapa karyawan.
 Hentikan aplikasi, hapus baris pada tabel `admins`, lalu jalankan ulang. Akun admin
 akan dibuat kembali dari `ADMIN_USERNAME`/`ADMIN_PASSWORD`.
 
+**Error `ZoneInfoNotFoundError: 'No time zone found with key Asia/Jakarta'`**
+Sistem tidak memiliki database zona waktu IANA. Jalankan `pip install tzdata`
+(paket ini sudah ada di `requirements.txt`). Sebagai lapisan kedua, aplikasi
+memakai offset tetap WIB/WITA/WIT jika `ZoneInfo` tetap tidak tersedia, sehingga
+absensi tidak gagal total.
+
 **Reset total data demo**
 Hentikan aplikasi, hapus folder `data/`, jalankan `python3 -m app.seed
 --with-demo-face`, lalu mulai ulang.

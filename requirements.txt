@@ -6,3 +6,4 @@ sqlalchemy>=2.0
 opencv-contrib-python-headless==5.1.0.95
 numpy>=1.26
 itsdangerous>=2.2
+tzdata>=2024.1
