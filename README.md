@@ -19,6 +19,7 @@ php bin/check.php          # diagnosa lingkungan
 
 Buka `http://localhost:8000` dan login **admin / admin123**.
 
+Di Windows, jalankan `.\run.bat` (tidak terpengaruh execution policy PowerShell).
 Jika user root MySQL memakai password:
 `php bin/setup.php --root-pass=PASSWORD_ANDA`. Alternatif manual ada di
 [php/README.md](php/README.md).

@@ -121,8 +121,21 @@ php bin\setup.php --root-pass=PASSWORD_ANDA
 # periksa hasil setup
 php bin\check.php
 
+.\run.bat                 # cara termudah (tanpa execution policy)
 .\run.ps1                 # http://localhost:8000
 .\run.ps1 -Port 12000
+```
+
+Jika `run.ps1` diblokir kebijakan PowerShell, gunakan `run.bat`, atau jalankan:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run.ps1
+```
+
+Atau tanpa skrip sama sekali:
+
+```powershell
+php -S localhost:8000 -t public public\router.php
 ```
 
 `bin\setup.php` membuat user MySQL untuk `localhost`, `127.0.0.1`, dan `%`,
@@ -214,6 +227,17 @@ juga `proc_open` tidak ada di `disable_functions` pada `php.ini`.
 dikenali, coba `py --version`, lalu isi `.env` dengan `PYTHON_BIN=py`.
 
 **419 Sesi kedaluwarsa** — token CSRF hilang/kedaluwarsa. Muat ulang halaman.
+
+**`run.ps1 cannot be loaded ... is not digitally signed`** — kebijakan eksekusi
+PowerShell. Gunakan `.\run.bat`, atau:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run.ps1
+```
+
+Bisa juga sekali saja: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+lalu `Unblock-File .\run.ps1`. Menjalankan langsung juga bisa:
+`php -S localhost:8000 -t public public\router.php`.
 
 **`SQLSTATE[HY000] [1045] Access denied for user 'facepresence'`** — user atau
 password MySQL tidak cocok. Jalankan:
