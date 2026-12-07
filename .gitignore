@@ -13,3 +13,8 @@ htmlcov/
 
 # arsip unduhan sementara
 app/static/downloads/
+
+# PHP app
+php/.env
+php/storage/*
+!php/storage/.gitkeep
