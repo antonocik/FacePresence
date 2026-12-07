@@ -2,6 +2,7 @@
   'use strict';
 
   const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights';
+  const FAST_INPUT_SIZE = 320;
   let ready = false;
   let loading = null;
 
@@ -46,19 +47,17 @@
       .withFaceDescriptor();
   }
 
-  async function detect(input) {
+  async function detect(input, { robust = false } = {}) {
     await load();
     lastError = null;
     if (!input) return null;
     if (input.tagName === 'VIDEO' && (input.readyState < 2 || !input.videoWidth)) return null;
 
-    // Wajah yang jauh atau cahaya redup sering lolos pada 320px. Coba beberapa
-    // skala sebelum menyimpulkan tidak ada wajah.
-    const scales = [
-      { inputSize: 416, scoreThreshold: 0.4 },
-      { inputSize: 512, scoreThreshold: 0.3 },
-      { inputSize: 608, scoreThreshold: 0.25 },
-    ];
+    // Mode cepat hanya satu pass 320px. Mode robust menambah satu pass 416px
+    // untuk foto unggahan atau wajah yang agak jauh.
+    const scales = robust
+      ? [{ inputSize: 320, scoreThreshold: 0.4 }, { inputSize: 416, scoreThreshold: 0.3 }]
+      : [{ inputSize: FAST_INPUT_SIZE, scoreThreshold: 0.4 }];
     let completed = false;
 
     for (const scale of scales) {
@@ -133,8 +132,9 @@
       audio: false,
       video: {
         facingMode: 'user',
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
+        width: { ideal: 640 },
+        height: { ideal: 480 },
+        frameRate: { ideal: 24, max: 30 },
       },
     });
     video.srcObject = stream;
@@ -158,7 +158,7 @@
     video.srcObject = null;
   }
 
-  function capturePhoto(video, size = 360) {
+  function capturePhoto(video, size = 256) {
     const width = video.videoWidth || 640;
     const height = video.videoHeight || 480;
     const side = Math.min(width, height);
@@ -169,10 +169,10 @@
     context.translate(size, 0);
     context.scale(-1, 1);
     context.drawImage(video, (width - side) / 2, (height - side) / 2, side, side, 0, 0, size, size);
-    return canvas.toDataURL('image/jpeg', 0.78);
+    return canvas.toDataURL('image/jpeg', 0.7);
   }
 
-  function resizeImage(image, size = 360) {
+  function resizeImage(image, size = 256) {
     const width = image.naturalWidth || image.width;
     const height = image.naturalHeight || image.height;
     const side = Math.min(width, height);
@@ -181,7 +181,7 @@
     canvas.height = size;
     const context = canvas.getContext('2d');
     context.drawImage(image, (width - side) / 2, (height - side) / 2, side, side, 0, 0, size, size);
-    return canvas.toDataURL('image/jpeg', 0.78);
+    return canvas.toDataURL('image/jpeg', 0.7);
   }
 
   function loadImage(source) {

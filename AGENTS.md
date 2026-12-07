@@ -24,9 +24,13 @@ python3 -m http.server 8000      # atau buka index.html langsung
 - Video pendaftaran harus terlihat sebelum `startCamera`; elemen video yang
   `hidden` bisa tidak menghasilkan frame di sebagian browser. `startCamera`
   menunggu `videoWidth`/`readyState` sebelum dipakai.
-- Deteksi wajah memakai multi-skala 416/512/608 dengan ambang menurun agar wajah
-  kecil atau cahaya redup tetap terdeteksi. `face.detect` melempar error inference
-  terakhir, bukan menyamarkannya sebagai "tidak ada wajah".
+- Deteksi cepat memakai satu pass TinyFaceDetector 320px. Mode `robust` hanya
+  menambah pass 416px untuk foto unggahan atau wajah yang agak jauh.
+- Kamera memakai 640×480 @24fps dan sampel disimpan 256px JPEG kualitas 0.7
+  agar ringan di CPU dan localStorage.
+- Kiosk memakai mode cepat; mode robust dipakai setiap 3 kali gagal berturut-turut.
+- `face.detect` melempar error inference terakhir, bukan menyamarkannya sebagai
+  "tidak ada wajah".
 - Tidak ada build step. Uji sintaks: `node --check assets/js/*.js`.
 
 ## Perintah PHP (`php/`)

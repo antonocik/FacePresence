@@ -100,6 +100,7 @@
     let busy = false;
     let paused = false;
     let disposed = false;
+    let misses = 0;
     let sound = localStorage.getItem('fp.sound') !== 'off';
     let loopTimer = null;
     let clockTimer = null;
@@ -282,11 +283,13 @@
       if (!video.videoWidth) return;
       busy = true;
       try {
-        const detection = await face.detect(video);
+        const detection = await face.detect(video, { robust: misses >= 3 });
         if (detection) {
+          misses = 0;
           setCamState('Wajah terdeteksi — memproses...');
           await handleDescriptor(Array.from(detection.descriptor));
         } else {
+          misses = Math.min(misses + 1, 4);
           setCamState('Wajah tidak terdeteksi');
         }
       } catch (error) {
@@ -358,7 +361,7 @@
         await face.load();
         const dataUrl = await face.fileToDataURL(file);
         const image = await face.loadImage(dataUrl);
-        const detection = await face.detect(image);
+        const detection = await face.detect(image, { robust: true });
         if (!detection) {
           showResult(null, 'Tidak dikenali', 'Tidak ada wajah yang terdeteksi pada foto.', null, 'err');
           speak('Wajah tidak terdeteksi');

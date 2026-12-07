@@ -7,11 +7,11 @@
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  async function detectWithRetry(input, tries = 3) {
+  async function detectWithRetry(input, tries = 2) {
     for (let attempt = 0; attempt < tries; attempt += 1) {
-      const detection = await face.detect(input);
+      const detection = await face.detect(input, { robust: attempt > 0 });
       if (detection) return detection;
-      if (attempt < tries - 1) await sleep(350);
+      if (attempt < tries - 1) await sleep(250);
     }
     return null;
   }
@@ -368,7 +368,7 @@
         let added = 0;
         for (let index = descriptors.length; index < 5; index += 1) {
           showMessage(message, 'Mendeteksi wajah...', 'info');
-          const detection = await detectWithRetry(video, 3);
+          const detection = await detectWithRetry(video, 2);
           if (!detection) {
             showMessage(message, 'Wajah tidak terdeteksi. Dekatkan wajah, hadap kamera, dan pastikan cahaya cukup.', 'danger');
             break;
@@ -377,7 +377,7 @@
           photos.push(face.capturePhoto(video));
           added += 1;
           updateProgress();
-          await sleep(650);
+          await sleep(300);
         }
         if (added > 0) {
           data.setFace(employeeId, descriptors, photos);
@@ -403,10 +403,10 @@
           showMessage(message, `Memproses ${file.name}...`, 'info');
           const dataUrl = await face.fileToDataURL(file);
           const image = await face.loadImage(dataUrl);
-          const detection = await face.detect(image);
+          const detection = await face.detect(image, { robust: true });
           if (!detection) continue;
           descriptors.push(Array.from(detection.descriptor));
-          photos.push(face.resizeImage(image, 360));
+          photos.push(face.resizeImage(image));
           added += 1;
           updateProgress();
         }

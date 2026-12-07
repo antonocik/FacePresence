@@ -107,9 +107,15 @@ sebagai alternatif.
 **Wajah tidak terdeteksi saat pendaftaran**
 Pastikan pratinjau kamera sudah menampilkan gambar (bukan kotak hitam), wajah
 berada di dalam panduan, jarak sekitar 30–60 cm, dan cahaya datang dari depan.
-Deteksi mencoba beberapa ukuran gambar secara otomatis. Jika kamera tetap tidak
-mendeteksi, gunakan **Unggah Foto** dengan foto wajah yang terang dan menghadap
-kamera.
+Deteksi memakai mode cepat 320px; jika gagal, aplikasi mencoba mode robust 416px
+satu kali. Jika kamera tetap tidak mendeteksi, gunakan **Unggah Foto** dengan foto
+wajah yang terang dan menghadap kamera.
+
+**Pengambilan sampel terasa lambat**
+Aplikasi memakai kamera 640×480 dan menyimpan sampel 256px agar ringan. Sampel
+pertama setelah model dimuat bisa lebih lama karena browser menyiapkan model;
+sampel berikutnya biasanya jauh lebih cepat. Tutup tab/aplikasi lain yang memakai
+kamera atau CPU berat.
 
 **Data hilang**
 Data tersimpan di localStorage. Jika browser dibersihkan, mode incognito
