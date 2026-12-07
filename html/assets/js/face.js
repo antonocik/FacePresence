@@ -33,23 +33,74 @@
     }
   }
 
-  function options() {
-    return new (api().TinyFaceDetectorOptions)({ inputSize: 320, scoreThreshold: 0.5 });
+  let lastError = null;
+
+  function options(inputSize, scoreThreshold) {
+    return new (api().TinyFaceDetectorOptions)({ inputSize, scoreThreshold });
+  }
+
+  async function detectOnce(input, inputSize, scoreThreshold) {
+    return api()
+      .detectSingleFace(input, options(inputSize, scoreThreshold))
+      .withFaceLandmarks()
+      .withFaceDescriptor();
   }
 
   async function detect(input) {
     await load();
+    lastError = null;
     if (!input) return null;
-    if (input.tagName === 'VIDEO' && input.readyState < 2) return null;
-    try {
-      return await api()
-        .detectSingleFace(input, options())
-        .withFaceLandmarks()
-        .withFaceDescriptor();
-    } catch (error) {
-      console.warn('Deteksi wajah gagal', error);
-      return null;
+    if (input.tagName === 'VIDEO' && (input.readyState < 2 || !input.videoWidth)) return null;
+
+    // Wajah yang jauh atau cahaya redup sering lolos pada 320px. Coba beberapa
+    // skala sebelum menyimpulkan tidak ada wajah.
+    const scales = [
+      { inputSize: 416, scoreThreshold: 0.4 },
+      { inputSize: 512, scoreThreshold: 0.3 },
+      { inputSize: 608, scoreThreshold: 0.25 },
+    ];
+    let completed = false;
+
+    for (const scale of scales) {
+      try {
+        const detection = await detectOnce(input, scale.inputSize, scale.scoreThreshold);
+        completed = true;
+        if (detection) return detection;
+      } catch (error) {
+        lastError = error;
+        console.warn(`Deteksi wajah gagal pada inputSize ${scale.inputSize}`, error);
+      }
     }
+
+    if (!completed && lastError) throw lastError;
+    return null;
+  }
+
+  function waitForVideo(video, timeout = 4000) {
+    if (!video) return Promise.reject(new Error('Elemen video tidak ditemukan.'));
+    if (video.readyState >= 2 && video.videoWidth) return Promise.resolve();
+
+    return new Promise((resolve, reject) => {
+      let timer;
+      const cleanup = () => {
+        clearTimeout(timer);
+        video.removeEventListener('loadedmetadata', check);
+        video.removeEventListener('canplay', check);
+      };
+      const check = () => {
+        if (video.readyState >= 2 && video.videoWidth) {
+          cleanup();
+          resolve();
+        }
+      };
+      timer = setTimeout(() => {
+        cleanup();
+        reject(new Error('Kamera belum siap. Coba mulai ulang kamera.'));
+      }, timeout);
+      video.addEventListener('loadedmetadata', check);
+      video.addEventListener('canplay', check);
+      check();
+    });
   }
 
   function distance(a, b) {
@@ -89,7 +140,14 @@
     video.srcObject = stream;
     video.muted = true;
     video.playsInline = true;
-    await video.play();
+    try {
+      await video.play();
+      await waitForVideo(video);
+    } catch (error) {
+      stream.getTracks().forEach((track) => track.stop());
+      video.srcObject = null;
+      throw error;
+    }
     return stream;
   }
 
@@ -150,6 +208,7 @@
     load,
     isReady: () => ready,
     detect,
+    waitForVideo,
     distance,
     bestMatch,
     startCamera,

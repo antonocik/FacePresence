@@ -104,6 +104,13 @@ Buka lewat `http://localhost` (bukan `file://`), izinkan kamera di browser,
 tutup aplikasi lain yang memakai kamera, lalu muat ulang. Gunakan **Unggah Foto**
 sebagai alternatif.
 
+**Wajah tidak terdeteksi saat pendaftaran**
+Pastikan pratinjau kamera sudah menampilkan gambar (bukan kotak hitam), wajah
+berada di dalam panduan, jarak sekitar 30–60 cm, dan cahaya datang dari depan.
+Deteksi mencoba beberapa ukuran gambar secara otomatis. Jika kamera tetap tidak
+mendeteksi, gunakan **Unggah Foto** dengan foto wajah yang terang dan menghadap
+kamera.
+
 **Data hilang**
 Data tersimpan di localStorage. Jika browser dibersihkan, mode incognito
 ditutup, atau origin berubah (`file://` vs `localhost`), data tidak terbaca.

@@ -7,6 +7,15 @@
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+  async function detectWithRetry(input, tries = 3) {
+    for (let attempt = 0; attempt < tries; attempt += 1) {
+      const detection = await face.detect(input);
+      if (detection) return detection;
+      if (attempt < tries - 1) await sleep(350);
+    }
+    return null;
+  }
+
   function employeeRows(employees) {
     if (!employees.length) {
       return `<tr><td colspan="6"><div class="empty"><h4>Belum ada karyawan</h4><p>Tambahkan karyawan baru untuk mulai mendaftarkan wajah.</p></div></td></tr>`;
@@ -334,12 +343,15 @@
     startButton.addEventListener('click', async () => {
       try {
         showMessage(message, 'Meminta izin kamera...', 'info');
-        stream = await face.startCamera(video);
         video.hidden = false;
         placeholder.hidden = true;
         overlay.hidden = false;
+        stream = await face.startCamera(video);
         showMessage(message, 'Kamera aktif. Posisikan wajah di dalam panduan.', 'success');
       } catch (error) {
+        video.hidden = true;
+        placeholder.hidden = false;
+        overlay.hidden = true;
         showMessage(message, error.message, 'danger');
       }
     });
@@ -356,9 +368,9 @@
         let added = 0;
         for (let index = descriptors.length; index < 5; index += 1) {
           showMessage(message, 'Mendeteksi wajah...', 'info');
-          const detection = await face.detect(video);
+          const detection = await detectWithRetry(video, 3);
           if (!detection) {
-            showMessage(message, 'Wajah tidak terdeteksi. Dekatkan wajah dan pastikan cahaya cukup.', 'danger');
+            showMessage(message, 'Wajah tidak terdeteksi. Dekatkan wajah, hadap kamera, dan pastikan cahaya cukup.', 'danger');
             break;
           }
           descriptors.push(Array.from(detection.descriptor));

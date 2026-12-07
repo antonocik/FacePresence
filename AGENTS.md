@@ -21,6 +21,12 @@ python3 -m http.server 8000      # atau buka index.html langsung
   masing-masing mendaftarkan `FP.views`, `FP.init`, `FP.handlers`, `FP.actions`.
 - Kamera memerlukan secure context; gunakan `localhost`, bukan `file://`, bila
   browser memblokir. Upload foto menjadi fallback.
+- Video pendaftaran harus terlihat sebelum `startCamera`; elemen video yang
+  `hidden` bisa tidak menghasilkan frame di sebagian browser. `startCamera`
+  menunggu `videoWidth`/`readyState` sebelum dipakai.
+- Deteksi wajah memakai multi-skala 416/512/608 dengan ambang menurun agar wajah
+  kecil atau cahaya redup tetap terdeteksi. `face.detect` melempar error inference
+  terakhir, bukan menyamarkannya sebagai "tidak ada wajah".
 - Tidak ada build step. Uji sintaks: `node --check assets/js/*.js`.
 
 ## Perintah PHP (`php/`)
