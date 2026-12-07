@@ -1,9 +1,40 @@
 # AGENTS.md — Catatan Proyek FacePresence
 
-Aplikasi absensi karyawan dengan pengenalan wajah. FastAPI + SQLite + OpenCV LBPH,
-frontend Jinja2/CSS/JS tanpa build step.
+Aplikasi absensi karyawan dengan pengenalan wajah. Versi utama sekarang **pure
+HTML/CSS/JavaScript** di `html/` (localStorage + face-api.js, tanpa backend).
+Versi PHP + MySQL ada di `php/`; versi Python legacy (FastAPI + SQLite + OpenCV
+LBPH) ada di `app/`.
 
-## Perintah Penting
+## Versi Pure HTML (`html/`)
+
+```bash
+cd html
+python3 -m http.server 8000      # atau buka index.html langsung
+```
+
+- `index.html` memuat CSS/JS lokal dan face-api.js dari CDN jsDelivr.
+- `assets/js/data.js` — seed demo, localStorage (`facepresence.html.v1`),
+  helper tanggal, operasi absensi/izin.
+- `assets/js/face.js` — pemuatan model, deteksi, kamera, jarak descriptor.
+- `assets/js/app.js` — layout, login, dashboard, router hash, modal, toast.
+- `assets/js/{employees,attendance,leave,reports,settings,kiosk}.js` —
+  masing-masing mendaftarkan `FP.views`, `FP.init`, `FP.handlers`, `FP.actions`.
+- Kamera memerlukan secure context; gunakan `localhost`, bukan `file://`, bila
+  browser memblokir. Upload foto menjadi fallback.
+- Tidak ada build step. Uji sintaks: `node --check assets/js/*.js`.
+
+## Perintah PHP (`php/`)
+
+```bash
+cd php
+php bin/setup.php        # database, user, tabel, .env, seed
+php bin/check.php        # diagnosa
+./run.sh                 # http://localhost:8000
+```
+
+Windows: `.\run.bat`. Detail ada di `php/README.md`.
+
+## Perintah Python (legacy)
 
 ```bash
 pip install -r requirements.txt          # dependensi
@@ -15,7 +46,7 @@ python3 -m pytest                        # 14 test end-to-end
 Data (DB, `model.yml`, `faces/`, `photos/`, `secret.key`) ada di `data/` dan
 diabaikan git. Test memakai `ATTENDANCE_DATA_DIR` sementara dari `tests/conftest.py`.
 
-## Peta Arsitektur
+## Peta Arsitektur Python (legacy)
 
 - `app/main.py` — lifespan: `init_db()`, bootstrap admin, buat `app.state.face_engine`.
   Static di-mount di `/static`; semua error HTML memakai `templates/error.html`.
@@ -54,6 +85,10 @@ diabaikan git. Test memakai `ATTENDANCE_DATA_DIR` sementara dari `tests/conftest
 
 ## Status
 
-Fitur inti selesai dan terverifikasi end-to-end (login, CRUD, enrollment,
-kiosk check-in/out, izin, laporan, CSV, pengaturan). Ide lanjutan: CSRF token,
-rate limit login, liveness detection, dukungan PostgreSQL, dan audit log.
+Versi pure HTML selesai: login, dashboard, CRUD karyawan, pendaftaran wajah
+(kamera/upload), kiosk, absensi manual, izin/cuti, laporan, CSV, pengaturan, dan
+backup JSON. Model face-api.js berhasil dimuat dan deteksi wajah 128-D
+terverifikasi di browser.
+
+Versi PHP juga lengkap dan terverifikasi. Ide lanjutan: liveness detection,
+penyimpanan terpusat, dan audit log.

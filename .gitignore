@@ -20,3 +20,4 @@ php/storage/*
 !php/storage/.gitkeep
 
 php/public/static/downloads/
+html/downloads/
