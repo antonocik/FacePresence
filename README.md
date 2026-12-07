@@ -11,15 +11,17 @@ pengenalan wajah memakai **OpenCV Haar Cascade + LBPH** melalui jembatan Python.
 
 ```bash
 cd php
-mysql -u root -p < database/setup.sql
-mysql -u facepresence -pfacepresence123 facepresence < database/schema.sql
-cp .env.example .env
 python3 -m pip install -r requirements.txt
-php bin/seed.php --with-demo-face
+php bin/setup.php          # buat database, user, tabel, .env, dan data demo
+php bin/check.php          # diagnosa lingkungan
 ./run.sh
 ```
 
 Buka `http://localhost:8000` dan login **admin / admin123**.
+
+Jika user root MySQL memakai password:
+`php bin/setup.php --root-pass=PASSWORD_ANDA`. Alternatif manual ada di
+[php/README.md](php/README.md).
 
 Panduan lengkap (instalasi Windows/Linux, konfigurasi, struktur, endpoint, dan
 troubleshooting) ada di **[php/README.md](php/README.md)**.

@@ -18,3 +18,5 @@ app/static/downloads/
 php/.env
 php/storage/*
 !php/storage/.gitkeep
+
+php/public/static/downloads/

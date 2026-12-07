@@ -93,25 +93,40 @@ PORT=12000 ./run.sh      # port lain
 
 Buka `http://localhost:8000`, login **admin / admin123**.
 
+Alternatif satu perintah untuk database + `.env` + seed:
+
+```bash
+php bin/setup.php                  # root tanpa password
+php bin/setup.php --root-pass=xxx  # root dengan password
+php bin/check.php                  # diagnosa lingkungan
+```
+
 ## Instalasi (Windows PowerShell)
 
 1. Pasang PHP 8.2+ (mis. dari windows.php.net) dan aktifkan di `php.ini`:
    `extension=pdo_mysql` serta `extension=mbstring`. Pastikan `php` ada di `PATH`.
-2. Pasang MySQL/MariaDB, lalu jalankan:
+2. Pasang MySQL/MariaDB, lalu dari folder `php`:
 
 ```powershell
 cd C:\path\ke\php
 
-mysql -u root -p < database\setup.sql
-mysql -u facepresence -pfacepresence123 facepresence < database\schema.sql
-
-Copy-Item .env.example .env
+# dependensi pengenalan wajah
 python -m pip install -r requirements.txt
 
-php bin\seed.php --with-demo-face
+# buat database, user, tabel, .env, dan data demo sekaligus
+php bin\setup.php
+# jika user root MySQL memakai password:
+php bin\setup.php --root-pass=PASSWORD_ANDA
+
+# periksa hasil setup
+php bin\check.php
+
 .\run.ps1                 # http://localhost:8000
 .\run.ps1 -Port 12000
 ```
+
+`bin\setup.php` membuat user MySQL untuk `localhost`, `127.0.0.1`, dan `%`,
+menyamakan password, mengimpor schema, menulis `.env`, lalu menjalankan seed.
 
 > Gunakan `localhost`/`127.0.0.1` di browser agar kamera diizinkan. `0.0.0.0`
 > hanya untuk alamat bind server, bukan URL.
@@ -192,9 +207,29 @@ kamera, dan tidak memakai masker. Untuk unggah foto, gunakan foto wajah yang jel
 
 **`Mesin pengenalan wajah tidak dapat dijalankan`** — cek `PYTHON_BIN` dan
 pastikan `python3 -c "import cv2; print(cv2.__version__)"` berhasil. Modul
-`cv2.face` hanya tersedia pada paket `opencv-contrib-python-headless`.
+`cv2.face` hanya tersedia pada paket `opencv-contrib-python-headless`. Pastikan
+juga `proc_open` tidak ada di `disable_functions` pada `php.ini`.
 
 **419 Sesi kedaluwarsa** — token CSRF hilang/kedaluwarsa. Muat ulang halaman.
+
+**`SQLSTATE[HY000] [1045] Access denied for user 'facepresence'`** — user atau
+password MySQL tidak cocok. Jalankan:
+
+```bash
+php bin/setup.php --root-pass=PASSWORD_ROOT
+```
+
+Skrip ini membuat ulang user `facepresence` untuk `localhost`, `127.0.0.1`, dan
+`%`, menyamakan password, lalu memperbarui `.env`. Pastikan juga MySQL yang
+berjalan adalah instance yang sama (mis. XAMPP vs service MySQL Windows).
+
+**`session_start(): Session ID is too long or contains illegal characters`** —
+cookie sesi lama/tidak valid. Versi terbaru membersihkan cookie otomatis. Jika
+masih muncul, hapus cookie `facepresence_session` di browser, lalu jalankan
+`php bin/check.php` untuk memastikan folder session dapat ditulis.
+
+**Halaman "Database belum siap"** — MySQL belum berjalan atau `.env` belum
+cocok. Ikuti langkah pada halaman tersebut, lalu klik **Coba lagi**.
 
 **Jam tidak sesuai** — atur `timezone` di menu Pengaturan (default
 `Asia/Jakarta`).
