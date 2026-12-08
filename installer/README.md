@@ -12,6 +12,7 @@ Paket installer untuk aplikasi **FacePresence** (HTML + PHP + MySQL).
 | Linux | `facepresence_1.0.0_all.deb` | `sudo apt install ./facepresence_1.0.0_all.deb` |
 | Linux | `FacePresence-Linux-Installer.tar.gz` | `sudo bash installer/linux/install.sh` |
 | Semua OS | `FacePresence-Docker-Installer.zip` | Docker Compose (paling konsisten) |
+| Semua OS | `FacePresence-Complete-All.zip` | Semua installer + semua source dalam satu ZIP |
 
 ## Windows
 

@@ -124,6 +124,7 @@ Installer siap pakai:
 - `FacePresence-Linux-Installer.tar.gz` — Linux universal
 - `FacePresence-Docker-Installer.zip` — Windows/macOS/Linux via Docker
 - `FacePresence-Installer-All.zip` — semua installer + checksum
+- `FacePresence-Complete-All.zip` — semua installer + semua source dalam satu unduhan
 
 Paket source:
 

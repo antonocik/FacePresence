@@ -45,6 +45,16 @@ rm -rf "$SRC/downloads" "$SRC/data" "$SRC/__pycache__"
 normalize_tree "$SRC"
 (cd "$WORK/source" && rm -f "$DIST/facepresence-html.zip" && zip -qr "$DIST/facepresence-html.zip" facepresence-html)
 
+# Paket semua source harus memuat HTML + dokumentasi terbaru.
+ALLSRC="$WORK/source-all/facepresence"
+mkdir -p "$ALLSRC"
+rsync -a \
+  --exclude '.git' --exclude '__pycache__' --exclude '.venv' \
+  --exclude 'data' --exclude '.env' --exclude 'downloads' --exclude 'storage/*' \
+  "$ROOT/app" "$ROOT/html" "$ROOT/php" "$ROOT/tests" "$ALLSRC/"
+normalize_tree "$ALLSRC"
+(cd "$WORK/source-all" && rm -f "$DIST/facepresence-all.zip" && zip -qr "$DIST/facepresence-all.zip" facepresence)
+
 echo "== Linux tar.gz =="
 tar -czf "$DIST/FacePresence-Linux-Installer.tar.gz" -C "$WORK" FacePresence
 
@@ -119,8 +129,56 @@ done
 cp "$ROOT/installer/README.md" "$ALL/README-INSTALLER.md"
 (cd "$WORK/all" && rm -f "$DIST/FacePresence-Installer-All.zip" && zip -qry "$DIST/FacePresence-Installer-All.zip" FacePresence-Installer-All)
 
+echo "== Paket lengkap (installer + source) =="
+COMPLETE="$WORK/complete/FacePresence-Complete"
+mkdir -p "$COMPLETE/installers" "$COMPLETE/source"
+for artifact in \
+  "FacePresence-Setup-Windows.exe" \
+  "FacePresence-Windows-Portable.zip" \
+  "FacePresence-macOS-Installer.zip" \
+  "facepresence_${VERSION}_all.deb" \
+  "FacePresence-Linux-Installer.tar.gz" \
+  "FacePresence-Docker-Installer.zip"; do
+  if [ -f "$DIST/$artifact" ]; then cp "$DIST/$artifact" "$COMPLETE/installers/"; fi
+done
+for artifact in \
+  "facepresence-all.zip" \
+  "facepresence-html.zip" \
+  "facepresence-php.zip" \
+  "facepresence-python.zip"; do
+  if [ -f "$DIST/$artifact" ]; then cp "$DIST/$artifact" "$COMPLETE/source/"; fi
+done
+cp "$ROOT/installer/README.md" "$COMPLETE/installers/README-INSTALLER.md"
+cp "$ROOT/README.md" "$COMPLETE/README.md"
+cat > "$COMPLETE/README-UNDUHAN.md" <<'TXT'
+# FacePresence — Unduhan Lengkap
+
+Arsip ini berisi semua installer dan semua paket source FacePresence.
+
+## Isi
+
+- `installers/` — Windows EXE, Windows portable, macOS, Debian, Linux tar.gz, Docker.
+- `source/` — source lengkap, HTML + MySQL, PHP + MySQL, Python legacy.
+- `installers/README-INSTALLER.md` — panduan pemasangan per sistem operasi.
+
+## Login default
+
+- Username: `admin`
+- Password: `admin123`
+
+Ganti password default sebelum dipakai produksi.
+
+## Catatan
+
+- Tidak ada file `.env`, database, foto absensi, atau data pribadi di arsip ini.
+- Beberapa installer membutuhkan koneksi internet untuk memasang dependensi
+  (PHP, MariaDB, atau image Docker).
+TXT
+(cd "$COMPLETE" && sha256sum installers/* source/* README.md README-UNDUHAN.md > SHA256SUMS.txt)
+(cd "$WORK/complete" && rm -f "$DIST/FacePresence-Complete-All.zip" && zip -qry "$DIST/FacePresence-Complete-All.zip" FacePresence-Complete)
+
 echo "== SHA256 =="
-(cd "$DIST" && sha256sum FacePresence-Setup-Windows.exe FacePresence-Windows-Portable.zip FacePresence-macOS-Installer.zip facepresence_${VERSION}_all.deb FacePresence-Linux-Installer.tar.gz FacePresence-Docker-Installer.zip FacePresence-Installer-All.zip 2>/dev/null > SHA256SUMS.txt || true)
+(cd "$DIST" && sha256sum FacePresence-Setup-Windows.exe FacePresence-Windows-Portable.zip FacePresence-macOS-Installer.zip facepresence_${VERSION}_all.deb FacePresence-Linux-Installer.tar.gz FacePresence-Docker-Installer.zip FacePresence-Installer-All.zip FacePresence-Complete-All.zip 2>/dev/null > SHA256SUMS.txt || true)
 
 echo
 echo "✓ Artefak installer:"
