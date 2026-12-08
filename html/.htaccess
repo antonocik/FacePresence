@@ -1,0 +1,13 @@
+Options -Indexes
+
+<IfModule mod_authz_core.c>
+    <FilesMatch "^\.">
+        Require all denied
+    </FilesMatch>
+    <FilesMatch "^(README\.md|router\.php)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+
+RedirectMatch 404 ^/(?:.*/)?(?:bin|database)/
+RedirectMatch 404 ^/(?:.*/)?api/bootstrap\.php$

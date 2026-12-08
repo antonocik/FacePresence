@@ -207,7 +207,7 @@
       }, ms);
     }
 
-    function recordAttendance(employee, distance) {
+    async function recordAttendance(employee, distance) {
       const today = util.todayISO();
       const now = util.nowHM();
       let record = data.attendanceFor(employee.id, today);
@@ -219,7 +219,7 @@
 
       if (!record) {
         const late = util.isLate(now, settings());
-        record = data.upsertAttendance({
+        record = await data.upsertAttendance({
           employeeId: employee.id,
           date: today,
           checkIn: now,
@@ -234,7 +234,7 @@
         noteClass = late ? 'warn' : '';
         speech = `${employee.name}, absen masuk tercatat${late ? ', terlambat' : ''}`;
       } else if (!record.checkOut && ['hadir', 'terlambat'].includes(record.status)) {
-        record = data.upsertAttendance({ ...record, checkOut: now, method: 'face', confidence });
+        record = await data.upsertAttendance({ ...record, checkOut: now, method: 'face', confidence });
         status = record.status === 'terlambat' ? 'Terlambat' : 'Hadir';
         note = 'Absen pulang berhasil. Terima kasih!';
         speech = `${employee.name}, absen pulang tercatat`;
@@ -272,7 +272,13 @@
       }
       const match = face.bestMatch(descriptor, active);
       if (match && match.distance <= Number(settings().face_threshold || 0.5)) {
-        recordAttendance(match.employee, match.distance);
+        try {
+          await recordAttendance(match.employee, match.distance);
+        } catch (error) {
+          showResult(null, 'Gagal menyimpan', error.message || 'Absensi tidak dapat disimpan ke MySQL.', null, 'err');
+          speak('Gagal menyimpan absensi');
+          pauseAndReset(4200);
+        }
       } else {
         showUnknown();
       }

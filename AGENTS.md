@@ -1,24 +1,42 @@
 # AGENTS.md — Catatan Proyek FacePresence
 
-Aplikasi absensi karyawan dengan pengenalan wajah. Versi utama sekarang **PHP
-8.2 + MySQL/MariaDB** di `php/`; database berjalan di port **3306**. Versi pure
-HTML/CSS/JavaScript ada di `html/` (localStorage + face-api.js, tanpa backend);
-versi Python legacy (FastAPI + SQLite + OpenCV LBPH) ada di `app/`.
+Aplikasi absensi karyawan dengan pengenalan wajah. Ada dua versi MySQL di port
+**3306**: **PHP penuh** di `php/` dan **HTML + MySQL** di `html/`. Versi Python
+legacy (FastAPI + SQLite + OpenCV LBPH) ada di `app/`.
 
-## Versi Pure HTML (`html/`)
+## Versi HTML + MySQL (`html/`)
+
+Frontend HTML/CSS/JavaScript vanilla; data di MySQL melalui API PHP kecil.
+face-api.js tetap memproses wajah di browser.
 
 ```bash
 cd html
-python3 -m http.server 8000      # atau buka index.html langsung
+cp .env.example .env
+php bin/setup.php                 # Linux socket root: sudo php bin/setup.php --host=localhost
+php -S 0.0.0.0:8000 -t . router.php
 ```
 
-- `index.html` memuat CSS/JS lokal dan face-api.js dari CDN jsDelivr.
-- `assets/js/data.js` — seed demo, localStorage (`facepresence.html.v1`),
-  helper tanggal, operasi absensi/izin.
-- `assets/js/face.js` — pemuatan model, deteksi, kamera, jarak descriptor.
-- `assets/js/app.js` — layout, login, dashboard, router hash, modal, toast.
+- `router.php` — router server PHP; wajib dipakai agar `/api/*` bekerja.
+  Hanya `index.html` dan `assets/` yang disajikan; `.env`, `bin/`, `database/`,
+  dan `api/bootstrap.php` diblokir. `.htaccess` melakukan hal yang sama di Apache.
+- `api/bootstrap.php` — loader `.env`, PDO MySQL, session, CSRF, helper JSON.
+- `api/index.php` — endpoint `health`, `session`, `login`, `logout`, `state`,
+  `password`, `kiosk/state`, `kiosk/attendance`.
+- `bin/setup.php` — buat database/user/tabel/admin dan tulis `.env`.
+- `database/schema.sql` — skema MySQL (`admins`, `employees`, `attendances`,
+  `leave_requests`, `settings`, `app_meta`).
+- `assets/js/api.js` — klien fetch, cookie same-origin, token CSRF.
+- `assets/js/data.js` — state + auth. `init()` memilih mode `local`, `admin`,
+  `kiosk`, atau `api-guest`; `save()` mengirim seluruh state ke
+  `POST /api/state`. localStorage hanya cache/fallback.
+- `assets/js/app.js` — layout, login async, dashboard, router hash, modal, toast.
 - `assets/js/{employees,attendance,leave,reports,settings,kiosk}.js` —
   masing-masing mendaftarkan `FP.views`, `FP.init`, `FP.handlers`, `FP.actions`.
+  Handler yang mengubah data harus `async` dan `await data.save()`/mutasi.
+- Kiosk membuka halaman tanpa login dan memakai `/api/kiosk/state`; absensi
+  kiosk ditulis lewat `/api/kiosk/attendance`.
+- Jika API tidak tersedia (mis. dibuka lewat `python3 -m http.server`), aplikasi
+  jatuh ke localStorage `facepresence.html.v1`; ini fallback, bukan mode utama.
 - Kamera memerlukan secure context; gunakan `localhost`, bukan `file://`, bila
   browser memblokir. Upload foto menjadi fallback.
 - Video pendaftaran harus terlihat sebelum `startCamera`; elemen video yang
@@ -27,11 +45,17 @@ python3 -m http.server 8000      # atau buka index.html langsung
 - Deteksi cepat memakai satu pass TinyFaceDetector 320px. Mode `robust` hanya
   menambah pass 416px untuk foto unggahan atau wajah yang agak jauh.
 - Kamera memakai 640×480 @24fps dan sampel disimpan 256px JPEG kualitas 0.7
-  agar ringan di CPU dan localStorage.
+  agar ringan di CPU dan penyimpanan.
 - Kiosk memakai mode cepat; mode robust dipakai setiap 3 kali gagal berturut-turut.
 - `face.detect` melempar error inference terakhir, bukan menyamarkannya sebagai
   "tidak ada wajah".
-- Tidak ada build step. Uji sintaks: `node --check assets/js/*.js`.
+- Tidak ada build step. Uji sintaks: `node --check assets/js/*.js` dan
+  `php -l api/*.php router.php bin/setup.php`.
+- Setup ulang aman: `php bin/setup.php` memakai `CREATE TABLE IF NOT EXISTS` dan
+  tidak mengubah password admin yang sudah ada.
+- `.env` HTML berisi `DB_NAME=facepresence_html`; jangan commit.
+- Saat mengubah state dari UI, jangan panggil `data.save()` tanpa `await`, atau
+  request MySQL bisa selesai setelah render berikutnya.
 
 ## Perintah PHP + MySQL (`php/`)
 
@@ -100,10 +124,11 @@ diabaikan git. Test memakai `ATTENDANCE_DATA_DIR` sementara dari `tests/conftest
 
 ## Status
 
-Versi PHP + MySQL adalah versi utama: login, dashboard, CRUD karyawan,
-pendaftaran wajah (kamera/upload), kiosk, absensi manual, izin/cuti, laporan,
-CSV, dan pengaturan. Database MySQL/MariaDB berjalan di port 3306; koneksi,
-tabel, seed, dan pengenalan wajah OpenCV sudah diuji end-to-end.
+Versi PHP penuh dan HTML + MySQL sama-sama berjalan dengan database
+MySQL/MariaDB di port 3306. Versi HTML + MySQL sudah diuji: setup database,
+login session + CSRF, seed data demo, CRUD karyawan, perubahan password,
+kiosk state publik, dan penyimpanan absensi kiosk. Pengenalan wajah face-api.js
+tetap diproses di browser; descriptor dan sampel disimpan ke MySQL.
 
-Versi pure HTML tetap tersedia sebagai alternatif tanpa backend. Ide lanjutan:
-liveness detection, penyimpanan terpusat multi-cabang, dan audit log.
+Ide lanjutan: liveness detection, sinkronisasi parsial (saat ini simpan state
+penuh), penyimpanan terpusat multi-cabang, dan audit log.

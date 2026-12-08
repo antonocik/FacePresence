@@ -272,7 +272,9 @@
             </form>
             <div class="auth-demo">
               Akun demo: <code>admin</code> / <code>admin123</code><br>
-              Data tersimpan lokal di browser ini. Segera ubah password melalui menu <strong>Pengaturan</strong>.
+              ${data.storageMode === 'mysql'
+                ? 'Data tersimpan di server MySQL. Segera ubah password melalui menu <strong>Pengaturan</strong>.'
+                : 'Data tersimpan lokal di browser ini. Segera ubah password melalui menu <strong>Pengaturan</strong>.'}
             </div>
             <div class="auth-back"><a href="#/kiosk">Buka mode Kiosk Absensi →</a></div>
           </div>
@@ -457,7 +459,7 @@
   function render() {
     stopAllMedia();
     const route = parseRoute();
-    const logged = sessionStorage.getItem('fp.logged') === '1';
+    const logged = data.isAuthenticated();
     const head = route.parts[0] || '';
 
     if (head === 'kiosk') {
@@ -544,13 +546,18 @@
       const formData = new FormData(form);
       const username = String(formData.get('username') || '').trim();
       const password = String(formData.get('password') || '');
-      if (username === data.state.admin.username && password === data.state.admin.password) {
-        sessionStorage.setItem('fp.logged', '1');
+      try {
+        const ok = await data.login(username, password);
+        if (!ok) {
+          loginError = 'Username atau password salah. Gunakan admin / admin123.';
+          render();
+          return;
+        }
         toast('Selamat datang, ' + data.state.admin.name, 'success');
         if (location.hash === '#/dashboard') render();
         else location.hash = '#/dashboard';
-      } else {
-        loginError = 'Username atau password salah. Gunakan admin / admin123.';
+      } catch (error) {
+        loginError = error.message || 'Gagal login ke server MySQL.';
         render();
       }
       return;
@@ -569,9 +576,10 @@
   function handleAction(element) {
     const action = element.dataset.action;
     if (action === 'logout') {
-      sessionStorage.removeItem('fp.logged');
-      location.hash = '#/login';
-      render();
+      data.logout().finally(() => {
+        location.hash = '#/login';
+        render();
+      });
       return;
     }
     if (action === 'menu') {
@@ -626,9 +634,18 @@
     console.error(event.reason);
   });
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', render);
-  } else {
+  async function boot() {
+    try {
+      await data.init();
+    } catch (error) {
+      console.error('Gagal menyiapkan data FacePresence.', error);
+    }
     render();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
   }
 })();

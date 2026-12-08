@@ -198,7 +198,7 @@
     ui.render();
   };
 
-  window.FP.handlers['attendance-manual'] = (form) => {
+  window.FP.handlers['attendance-manual'] = async (form) => {
     const formData = new FormData(form);
     const employeeId = Number(formData.get('employeeId'));
     const date = String(formData.get('date') || '');
@@ -209,7 +209,7 @@
     if (!employeeId || !date) throw new Error('Karyawan dan tanggal wajib diisi.');
     if (status === 'hadir' && checkIn && util.isLate(checkIn, data.state.settings)) status = 'terlambat';
 
-    data.upsertAttendance({
+    await data.upsertAttendance({
       employeeId,
       date,
       checkIn,
@@ -236,12 +236,12 @@
   window.FP.actions['attendance-manual'] = () => manualModal();
   window.FP.actions['attendance-export'] = () => exportCsv();
 
-  window.FP.actions['attendance-delete'] = (element) => {
+  window.FP.actions['attendance-delete'] = async (element) => {
     const record = data.state.attendances.find((item) => Number(item.id) === Number(element.dataset.id));
     if (!record) return;
     const employee = data.employeeById(record.employeeId);
     if (!confirm(`Hapus absensi ${employee ? employee.name : ''} tanggal ${util.fmtDate(record.date)}?`)) return;
-    data.removeAttendance(record.id);
+    await data.removeAttendance(record.id);
     ui.toast('Catatan absensi dihapus.', 'success');
     ui.render();
   };

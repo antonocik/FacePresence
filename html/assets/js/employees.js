@@ -380,7 +380,7 @@
           await sleep(300);
         }
         if (added > 0) {
-          data.setFace(employeeId, descriptors, photos);
+          await data.setFace(employeeId, descriptors, photos);
           showMessage(message, `${added} sampel tersimpan. Total ${descriptors.length} sampel.`, 'success');
           setTimeout(() => ui.render(), 900);
         }
@@ -411,7 +411,7 @@
           updateProgress();
         }
         if (added > 0) {
-          data.setFace(employeeId, descriptors, photos);
+          await data.setFace(employeeId, descriptors, photos);
           showMessage(message, `${added} sampel dari foto tersimpan. Total ${descriptors.length} sampel.`, 'success');
           setTimeout(() => ui.render(), 900);
         } else {
@@ -447,7 +447,7 @@
     ui.render();
   };
 
-  window.FP.handlers.employee = (form) => {
+  window.FP.handlers.employee = async (form) => {
     const formData = new FormData(form);
     const id = Number(formData.get('id')) || null;
     const code = String(formData.get('code') || '').trim();
@@ -488,34 +488,34 @@
       data.state.employees.push(employee);
     }
 
-    data.save();
+    await data.save();
     ui.toast(id ? 'Data karyawan diperbarui.' : 'Karyawan baru ditambahkan.', 'success');
     location.hash = `#/employees/${employee.id}`;
   };
 
-  window.FP.actions['employee-toggle'] = (element) => {
+  window.FP.actions['employee-toggle'] = async (element) => {
     const employee = data.employeeById(element.dataset.id);
     if (!employee) return;
     employee.active = !employee.active;
-    data.save();
+    await data.save();
     ui.toast(`${employee.name} ${employee.active ? 'diaktifkan' : 'dinonaktifkan'}.`, 'success');
     ui.render();
   };
 
-  window.FP.actions['employee-delete'] = (element) => {
+  window.FP.actions['employee-delete'] = async (element) => {
     const employee = data.employeeById(element.dataset.id);
     if (!employee) return;
     if (!confirm(`Hapus ${employee.name} beserta seluruh riwayat absensinya?`)) return;
-    data.removeEmployee(employee.id);
+    await data.removeEmployee(employee.id);
     ui.toast('Karyawan dihapus.', 'success');
     location.hash = '#/employees';
   };
 
-  window.FP.actions['face-reset'] = (element) => {
+  window.FP.actions['face-reset'] = async (element) => {
     const employee = data.employeeById(element.dataset.id);
     if (!employee) return;
     if (!confirm(`Hapus semua sampel wajah ${employee.name}? Karyawan tidak akan dikenali di kiosk sampai didaftarkan ulang.`)) return;
-    data.resetFace(employee.id);
+    await data.resetFace(employee.id);
     ui.toast('Sampel wajah dihapus.', 'success');
     ui.render();
   };

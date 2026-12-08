@@ -112,12 +112,15 @@
         <button class="btn btn-primary" type="submit" form="leaveForm">Simpan Pengajuan</button>`);
   }
 
-  function applyLeave(leave) {
+  async function applyLeave(leave) {
     const dates = util.workdaysBetween(leave.startDate, leave.endDate);
-    dates.forEach((date) => {
+    for (const date of dates) {
       const existing = data.attendanceFor(leave.employeeId, date);
-      if (existing && existing.checkIn) return;
-      data.upsertAttendance({
+      if (existing && existing.checkIn) continue;
+      const index = data.state.attendances.findIndex(
+        (record) => Number(record.employeeId) === Number(leave.employeeId) && record.date === date
+      );
+      const payload = {
         employeeId: leave.employeeId,
         date,
         checkIn: '',
@@ -126,20 +129,26 @@
         method: 'izin',
         confidence: null,
         note: `leave:${leave.id}`,
-      });
-    });
+      };
+      if (index >= 0) {
+        data.state.attendances[index] = { ...data.state.attendances[index], ...payload };
+      } else {
+        data.state.attendances.push({ id: data.nextId(data.state.attendances), ...payload });
+      }
+    }
+    await data.save();
   }
 
-  function clearLeave(leave) {
+  async function clearLeave(leave) {
     data.state.attendances = data.state.attendances.filter((record) => record.note !== `leave:${leave.id}`);
-    data.save();
+    await data.save();
   }
 
   window.FP.views.leave = view;
 
   window.FP.actions['leave-new'] = () => createModal();
 
-  window.FP.handlers['leave-create'] = (form) => {
+  window.FP.handlers['leave-create'] = async (form) => {
     const formData = new FormData(form);
     const employeeId = Number(formData.get('employeeId'));
     const type = String(formData.get('type') || 'izin');
@@ -160,39 +169,37 @@
       status: 'pending',
       createdAt: new Date().toISOString(),
     });
-    data.save();
+    await data.save();
     ui.closeModal();
     ui.toast('Pengajuan izin/cuti dibuat.', 'success');
     ui.render();
   };
 
-  window.FP.actions['leave-approve'] = (element) => {
+  window.FP.actions['leave-approve'] = async (element) => {
     const leave = data.state.leaves.find((item) => Number(item.id) === Number(element.dataset.id));
     if (!leave) return;
     leave.status = 'approved';
-    data.save();
-    applyLeave(leave);
+    await applyLeave(leave);
     ui.toast('Pengajuan disetujui dan absensi diperbarui.', 'success');
     ui.render();
   };
 
-  window.FP.actions['leave-reject'] = (element) => {
+  window.FP.actions['leave-reject'] = async (element) => {
     const leave = data.state.leaves.find((item) => Number(item.id) === Number(element.dataset.id));
     if (!leave) return;
     leave.status = 'rejected';
-    data.save();
-    clearLeave(leave);
+    await clearLeave(leave);
     ui.toast('Pengajuan ditolak.', 'success');
     ui.render();
   };
 
-  window.FP.actions['leave-delete'] = (element) => {
+  window.FP.actions['leave-delete'] = async (element) => {
     const leave = data.state.leaves.find((item) => Number(item.id) === Number(element.dataset.id));
     if (!leave) return;
     if (!confirm('Hapus pengajuan ini beserta baris absensinya?')) return;
-    clearLeave(leave);
+    await clearLeave(leave);
     data.state.leaves = data.state.leaves.filter((item) => item.id !== leave.id);
-    data.save();
+    await data.save();
     ui.toast('Pengajuan dihapus.', 'success');
     ui.render();
   };

@@ -27,6 +27,7 @@
   function view() {
     const settings = data.state.settings;
     const sizeKb = (data.storageSize() / 1024).toFixed(1);
+    const mysql = data.storageMode === 'mysql';
 
     return ui.layout('Pengaturan', 'settings', `
       <div class="page-head">
@@ -114,9 +115,9 @@
           </div>
 
           <div class="card mt-18">
-            <div class="card-head"><div><h3>Data Aplikasi</h3><div class="sub">${sizeKb} KB tersimpan di localStorage</div></div></div>
+            <div class="card-head"><div><h3>Data Aplikasi</h3><div class="sub">${sizeKb} KB ${mysql ? 'disinkronkan ke MySQL' : 'tersimpan di localStorage'}</div></div></div>
             <div class="card-pad">
-              <p class="muted" style="font-size:13px;margin-bottom:14px">Data hanya tersimpan di browser ini. Ekspor backup secara berkala bila ingin memindahkan data ke perangkat lain.</p>
+              <p class="muted" style="font-size:13px;margin-bottom:14px">${mysql ? 'Data tersimpan di server MySQL dan dapat diakses dari perangkat lain yang terhubung ke server ini.' : 'Data hanya tersimpan di browser ini. Ekspor backup secara berkala bila ingin memindahkan data ke perangkat lain.'}</p>
               <div class="flex gap-10" style="flex-wrap:wrap">
                 <button class="btn" type="button" data-action="settings-export">${ui.icon('download', 16)} Ekspor Backup</button>
                 <button class="btn" type="button" data-action="settings-import">${ui.icon('upload', 16)} Impor Backup</button>
@@ -124,7 +125,7 @@
                 <input type="file" id="importFile" accept="application/json,.json" hidden>
               </div>
               <div class="hint-box mt-16">
-                <strong>Catatan keamanan:</strong> aplikasi ini berjalan sepenuhnya di browser tanpa server. Login dan data dapat diubah oleh siapa pun yang memiliki akses ke browser ini. Untuk produksi, gunakan backend dengan autentikasi dan database.
+                <strong>Catatan keamanan:</strong> ${mysql ? 'Login dan data diverifikasi oleh server MySQL. Gunakan HTTPS dan ganti password default sebelum dipakai produksi.' : 'Aplikasi berjalan sepenuhnya di browser tanpa server. Login dan data dapat diubah oleh siapa pun yang memiliki akses ke browser ini.'}
               </div>
             </div>
           </div>
@@ -152,7 +153,7 @@
             importFile.value = '';
             return;
           }
-          data.importJSON(text);
+          await data.importJSON(text);
           ui.toast('Backup berhasil diimpor.', 'success');
           ui.render();
         } catch (error) {
@@ -163,7 +164,7 @@
     }
   };
 
-  window.FP.handlers.settings = (form) => {
+  window.FP.handlers.settings = async (form) => {
     const formData = new FormData(form);
     const workDays = formData.getAll('work_days').map(Number);
     if (!workDays.length) throw new Error('Pilih minimal satu hari kerja.');
@@ -183,23 +184,21 @@
       face_threshold: Number(formData.get('face_threshold')) || 0.5,
       kiosk_message: String(formData.get('kiosk_message') || '').trim(),
     };
-    data.save();
+    await data.save();
     ui.toast('Pengaturan disimpan.', 'success');
     ui.render();
   };
 
-  window.FP.handlers.password = (form) => {
+  window.FP.handlers.password = async (form) => {
     const formData = new FormData(form);
     const current = String(formData.get('current') || '');
     const next = String(formData.get('next') || '');
     const confirm = String(formData.get('confirm') || '');
 
-    if (current !== data.state.admin.password) throw new Error('Password saat ini salah.');
     if (next.length < 6) throw new Error('Password baru minimal 6 karakter.');
     if (next !== confirm) throw new Error('Konfirmasi password tidak sama.');
 
-    data.state.admin.password = next;
-    data.save();
+    await data.changePassword(current, next);
     form.reset();
     ui.toast('Password berhasil diperbarui.', 'success');
   };
@@ -214,9 +213,9 @@
     if (input) input.click();
   };
 
-  window.FP.actions['settings-reset'] = () => {
+  window.FP.actions['settings-reset'] = async () => {
     if (!confirm('Reset seluruh data ke kondisi demo? Data saat ini akan hilang.')) return;
-    data.resetDemo();
+    await data.resetDemo();
     ui.toast('Data demo dipulihkan.', 'success');
     location.hash = '#/dashboard';
     ui.render();

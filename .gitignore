@@ -21,3 +21,4 @@ php/storage/*
 
 php/public/static/downloads/
 html/downloads/
+html/.env

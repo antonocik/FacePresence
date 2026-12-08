@@ -4,10 +4,13 @@ Aplikasi absensi karyawan lengkap dengan pengenalan wajah. Karyawan melakukan
 absen masuk/pulang di mode kiosk, sementara admin mengelola data karyawan,
 izin/cuti, laporan, dan pengaturan dari dashboard web.
 
-Versi utama sekarang **PHP 8.2 + MySQL/MariaDB** di folder `php/`. Server
-database berjalan di port **3306** dan seluruh data (admin, karyawan, absensi,
-izin/cuti, pengaturan) disimpan di MySQL. Pengenalan wajah memakai OpenCV
-Haar Cascade + LBPH melalui jembatan Python.
+Tersedia dua versi yang memakai **MySQL/MariaDB di port 3306**:
+
+- **PHP penuh** di folder `php/` — server-rendered PHP, pengenalan wajah OpenCV
+  Haar Cascade + LBPH melalui jembatan Python.
+- **HTML + MySQL** di folder `html/` — frontend HTML/CSS/JavaScript vanilla,
+  API PHP kecil, dan pengenalan wajah face-api.js di browser. Panduan:
+  [html/README.md](html/README.md).
 
 ## Mulai cepat (MySQL port 3306)
 
@@ -65,11 +68,32 @@ curl http://localhost:8000/health
 
 Panduan lengkap ada di **[php/README.md](php/README.md)**.
 
+## Versi HTML + MySQL (ringan)
+
+Frontend tetap HTML/CSS/JavaScript vanilla, tetapi data disimpan di MySQL melalui
+API PHP. Cocok untuk tampilan ringan yang datanya terpusat.
+
+```bash
+cd html
+cp .env.example .env
+php bin/setup.php
+php -S 0.0.0.0:8000 -t . router.php
+```
+
+Buka `http://localhost:8000`, login **admin / admin123**. Cek koneksi:
+
+```bash
+curl http://localhost:8000/api/health
+# {"ok":true,"app":"FacePresence HTML","database":"mysql","database_port":3306,...}
+```
+
+Panduan lengkap ada di **[html/README.md](html/README.md)**.
+
 ## Fitur
 
 - Dashboard kehadiran, grafik 7 hari, dan distribusi departemen
 - CRUD karyawan, pencarian, filter, aktif/nonaktif
-- Pendaftaran wajah dari kamera atau unggah foto (hingga 8 sampel)
+- Pendaftaran wajah dari kamera atau unggah foto (hingga 8 sampel di PHP, 5 di HTML)
 - Kiosk absensi: deteksi wajah, absen masuk/pulang, anti absen ganda
 - Deteksi keterlambatan berdasarkan jam kerja + toleransi
 - Input absensi manual oleh admin
@@ -90,7 +114,8 @@ Panduan lengkap ada di **[php/README.md](php/README.md)**.
 
 ## Versi lain
 
-- **Pure HTML** di folder `html/` — tanpa backend, data di `localStorage`,
-  pengenalan wajah face-api.js. Dokumentasi: [html/README.md](html/README.md).
+- **HTML + MySQL** di folder `html/` — frontend vanilla, API PHP, data di
+  MySQL port 3306, pengenalan wajah face-api.js. Dokumentasi:
+  [html/README.md](html/README.md).
 - **Python legacy** di folder `app/` — FastAPI + SQLAlchemy + SQLite.
   Dokumentasi: [README-python.md](README-python.md).

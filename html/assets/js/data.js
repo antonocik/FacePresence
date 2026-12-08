@@ -298,7 +298,7 @@
       settings,
       admin: {
         username: String((source.admin && source.admin.username) || 'admin'),
-        password: String((source.admin && source.admin.password) || 'admin123'),
+        password: source.admin && source.admin.password ? String(source.admin.password) : '',
         name: String((source.admin && source.admin.name) || 'Administrator'),
       },
       employees,
@@ -308,7 +308,7 @@
     };
   }
 
-  function loadState() {
+  function loadLocalState() {
     try {
       const raw = localStorage.getItem(KEY);
       if (!raw) return seedState();
@@ -319,18 +319,143 @@
     }
   }
 
-  let state = loadState();
+  let state = loadLocalState();
+  let mode = 'local';
+  let authenticated = false;
 
-  function save() {
+  function apiClient() {
+    const client = window.FP && window.FP.api;
+    return client && client.enabled ? client : null;
+  }
+
+  function isKioskRoute() {
+    return String(location.hash || '').startsWith('#/kiosk');
+  }
+
+  async function loadAdminState() {
+    const client = apiClient();
+    if (!client) return;
+    const payload = await client.loadState();
+    if (payload.empty) {
+      state = seedState();
+      state.meta = { ...(state.meta || {}), seeded: true };
+      delete state.admin.password;
+      await client.saveState(state);
+    } else {
+      state = normalize(payload.state || payload);
+    }
+  }
+
+  async function init() {
+    const client = window.FP && window.FP.api;
+    if (!client || !(await client.detect())) {
+      mode = 'local';
+      state = loadLocalState();
+      authenticated = sessionStorage.getItem('fp.logged') === '1';
+      return mode;
+    }
+
+    if (isKioskRoute()) {
+      try {
+        const payload = await client.kioskState();
+        state = normalize(payload.state || payload);
+        mode = 'kiosk';
+        authenticated = false;
+        return mode;
+      } catch (error) {
+        console.warn('Gagal memuat data kiosk dari MySQL.', error);
+      }
+    }
+
+    try {
+      const session = await client.session();
+      if (session.authenticated) {
+        await loadAdminState();
+        mode = 'admin';
+        authenticated = true;
+        sessionStorage.setItem('fp.logged', '1');
+        return mode;
+      }
+    } catch (error) {
+      console.warn('Gagal memeriksa sesi MySQL.', error);
+    }
+
+    mode = 'api-guest';
+    authenticated = false;
+    state = seedState();
+    sessionStorage.removeItem('fp.logged');
+    return mode;
+  }
+
+  async function login(username, password) {
+    const client = apiClient();
+    if (client && mode !== 'local') {
+      await client.login(username, password);
+      mode = 'admin';
+      authenticated = true;
+      sessionStorage.setItem('fp.logged', '1');
+      await loadAdminState();
+      return true;
+    }
+    if (username === state.admin.username && password === state.admin.password) {
+      authenticated = true;
+      sessionStorage.setItem('fp.logged', '1');
+      return true;
+    }
+    return false;
+  }
+
+  async function logout() {
+    const client = apiClient();
+    if (client) {
+      try {
+        await client.logout();
+      } catch (error) {
+        console.warn('Logout server gagal.', error);
+      }
+    }
+    authenticated = false;
+    sessionStorage.removeItem('fp.logged');
+    state = seedState();
+    mode = client ? 'api-guest' : 'local';
+  }
+
+  async function changePassword(current, next) {
+    const client = apiClient();
+    if (client && mode === 'admin') {
+      await client.changePassword(current, next);
+      return;
+    }
+    if (current !== state.admin.password) {
+      throw new Error('Password saat ini salah.');
+    }
+    state.admin.password = next;
+    await save();
+  }
+
+  async function save() {
     state.meta = state.meta || {};
     state.meta.updatedAt = new Date().toISOString();
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
-      return true;
     } catch (error) {
-      console.error('Gagal menyimpan data', error);
-      return false;
+      console.error('Gagal menyimpan cache lokal', error);
     }
+    const client = apiClient();
+    if (mode === 'admin' && client) {
+      try {
+        await client.saveState(state);
+      } catch (error) {
+        if (error.status === 401) {
+          authenticated = false;
+          mode = 'api-guest';
+          sessionStorage.removeItem('fp.logged');
+          if (!isKioskRoute()) location.hash = '#/login';
+        }
+        throw error;
+      }
+    }
+    return true;
   }
 
   function nextId(list) {
@@ -347,7 +472,7 @@
     ) || null;
   }
 
-  function upsertAttendance(payload) {
+  async function upsertAttendance(payload) {
     const index = state.attendances.findIndex(
       (record) => Number(record.employeeId) === Number(payload.employeeId) && record.date === payload.date
     );
@@ -356,58 +481,75 @@
     } else {
       state.attendances.push({ id: nextId(state.attendances), ...payload });
     }
-    save();
+
+    const client = apiClient();
+    if (mode === 'kiosk' && client) {
+      const result = await client.kioskAttendance(payload);
+      if (result.record) {
+        state.attendances = state.attendances.filter(
+          (record) => !(
+            Number(record.employeeId) === Number(result.record.employeeId) &&
+            (record.date === payload.date || record.date === result.record.date)
+          )
+        );
+        state.attendances.push(result.record);
+      }
+    } else {
+      await save();
+    }
     return payload;
   }
 
-  function removeAttendance(id) {
+  async function removeAttendance(id) {
     state.attendances = state.attendances.filter((record) => Number(record.id) !== Number(id));
-    save();
+    await save();
   }
 
-  function removeEmployee(id) {
+  async function removeEmployee(id) {
     state.employees = state.employees.filter((employee) => Number(employee.id) !== Number(id));
     state.attendances = state.attendances.filter((record) => Number(record.employeeId) !== Number(id));
     state.leaves = state.leaves.filter((leave) => Number(leave.employeeId) !== Number(id));
-    save();
+    await save();
   }
 
-  function setFace(id, descriptors, photos) {
+  async function setFace(id, descriptors, photos) {
     const employee = employeeById(id);
     if (!employee) return;
     employee.descriptors = descriptors;
     employee.samplePhotos = photos.slice(0, 6);
     employee.sampleCount = descriptors.length;
     if (photos.length) employee.photo = photos[0];
-    save();
+    await save();
   }
 
-  function resetFace(id) {
+  async function resetFace(id) {
     const employee = employeeById(id);
     if (!employee) return;
     employee.descriptors = [];
     employee.samplePhotos = [];
     employee.sampleCount = 0;
     employee.photo = null;
-    save();
+    await save();
   }
 
   function exportJSON() {
     return JSON.stringify(state, null, 2);
   }
 
-  function importJSON(text) {
+  async function importJSON(text) {
     const parsed = JSON.parse(text);
     if (!parsed || !Array.isArray(parsed.employees) || !Array.isArray(parsed.attendances)) {
       throw new Error('Berkas bukan backup FacePresence yang valid.');
     }
     state = normalize(parsed);
-    save();
+    await save();
   }
 
-  function resetDemo() {
+  async function resetDemo() {
     state = seedState();
-    save();
+    state.meta = { ...(state.meta || {}), seeded: true };
+    if (mode === 'admin') delete state.admin.password;
+    await save();
   }
 
   function storageSize() {
@@ -448,6 +590,18 @@
     get state() {
       return state;
     },
+    get storageMode() {
+      return mode === 'local' ? 'local' : 'mysql';
+    },
+    get mode() {
+      return mode;
+    },
+    init,
+    login,
+    logout,
+    changePassword,
+    isAuthenticated: () => (mode === 'local' ? sessionStorage.getItem('fp.logged') === '1' : authenticated),
+    reloadAdminState: loadAdminState,
     save,
     nextId,
     employeeById,
