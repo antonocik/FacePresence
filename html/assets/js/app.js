@@ -276,7 +276,11 @@
                 ? 'Data tersimpan di server MySQL. Segera ubah password melalui menu <strong>Pengaturan</strong>.'
                 : 'Data tersimpan lokal di browser ini. Segera ubah password melalui menu <strong>Pengaturan</strong>.'}
             </div>
-            <div class="auth-back"><a href="#/kiosk">Buka mode Kiosk Absensi →</a></div>
+            <div class="auth-back">
+              <a href="#/kiosk">Buka mode Kiosk Absensi →</a>
+              <span class="muted">·</span>
+              <a href="downloads/">Unduh paket source</a>
+            </div>
           </div>
         </section>
       </div>`;

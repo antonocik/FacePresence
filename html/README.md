@@ -78,6 +78,19 @@ curl http://localhost:8000/api/health
 > menjalankan PHP, sehingga API MySQL tidak tersedia. Aplikasi akan jatuh ke
 > mode localStorage sebagai fallback.
 
+## Paket unduhan
+
+Saat server berjalan, buka `http://localhost:8000/downloads/` untuk halaman
+unduhan. Arsip yang tersedia:
+
+- `facepresence-all.zip` — semua versi (HTML + MySQL, PHP + MySQL, Python legacy)
+- `facepresence-html.zip` — versi HTML + MySQL ini
+- `facepresence-php.zip` — versi PHP + MySQL
+- `facepresence-python.zip` — versi Python legacy
+
+Arsip hanya berisi kode sumber dan dokumentasi. File `.env`, database, foto
+absensi, dan data pribadi tidak disertakan.
+
 ## Konfigurasi `.env`
 
 ```env
@@ -191,6 +204,7 @@ bin/
   setup.php             buat database/user/tabel/admin + .env
 database/
   schema.sql            skema MySQL
+downloads/              halaman unduhan + arsip zip source
 assets/
   css/app.css
   js/api.js             klien fetch API + CSRF

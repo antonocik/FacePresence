@@ -112,6 +112,17 @@ Panduan lengkap ada di **[html/README.md](html/README.md)**.
 | Wajah | OpenCV Haar Cascade + LBPH (Python 3) |
 | Model | `php/storage/model.yml`, dilatih ulang otomatis saat pendaftaran |
 
+## Unduhan
+
+Jalankan versi HTML + MySQL lalu buka `/downloads/` untuk mengunduh paket source:
+
+- `facepresence-all.zip` — semua versi
+- `facepresence-html.zip` — HTML + MySQL
+- `facepresence-php.zip` — PHP + MySQL
+- `facepresence-python.zip` — Python legacy
+
+Arsip tidak menyertakan `.env`, database, atau data absensi.
+
 ## Versi lain
 
 - **HTML + MySQL** di folder `html/` — frontend vanilla, API PHP, data di

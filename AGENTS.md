@@ -17,8 +17,12 @@ php -S 0.0.0.0:8000 -t . router.php
 ```
 
 - `router.php` — router server PHP; wajib dipakai agar `/api/*` bekerja.
-  Hanya `index.html` dan `assets/` yang disajikan; `.env`, `bin/`, `database/`,
-  dan `api/bootstrap.php` diblokir. `.htaccess` melakukan hal yang sama di Apache.
+  Hanya `index.html`, `assets/`, dan `downloads/` yang disajikan; `.env`, `bin/`,
+  `database/`, dan `api/bootstrap.php` diblokir. `.htaccess` melakukan hal yang
+  sama di Apache.
+- `/downloads/` — halaman unduhan + arsip `facepresence-{all,html,php,python}.zip`.
+  Arsip dibuat dari source dan tidak boleh memuat `.env`, `data/`, foto, atau
+  database.
 - `api/bootstrap.php` — loader `.env`, PDO MySQL, session, CSRF, helper JSON.
 - `api/index.php` — endpoint `health`, `session`, `login`, `logout`, `state`,
   `password`, `kiosk/state`, `kiosk/attendance`.

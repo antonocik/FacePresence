@@ -15,19 +15,34 @@ if ($path === '/' || $path === '/index.html') {
 }
 
 $decodedPath = rawurldecode($path);
-$assetsRoot = realpath(__DIR__ . '/assets');
+$staticRoots = [
+    '/assets/' => realpath(__DIR__ . '/assets'),
+    '/downloads/' => realpath(__DIR__ . '/downloads'),
+];
 if (!str_contains($decodedPath, '..')) {
+    if ($decodedPath === '/downloads' || $decodedPath === '/downloads/') {
+        $index = __DIR__ . '/downloads/index.html';
+        if (is_file($index)) {
+            header('Content-Type: text/html; charset=utf-8');
+            readfile($index);
+            return true;
+        }
+    }
     if (in_array($decodedPath, ['/index.html', '/favicon.ico'], true)) {
         $file = realpath(__DIR__ . $decodedPath);
         if ($file !== false && is_file($file)) {
             return false;
         }
-    } elseif (str_starts_with($decodedPath, '/assets/')) {
+    }
+    foreach ($staticRoots as $prefix => $root) {
+        if (!str_starts_with($decodedPath, $prefix)) {
+            continue;
+        }
         $file = realpath(__DIR__ . $decodedPath);
         if (
             $file !== false
-            && $assetsRoot !== false
-            && str_starts_with($file, $assetsRoot . DIRECTORY_SEPARATOR)
+            && $root !== false
+            && str_starts_with($file, $root . DIRECTORY_SEPARATOR)
             && is_file($file)
         ) {
             return false;
