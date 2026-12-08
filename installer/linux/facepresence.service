@@ -1,0 +1,15 @@
+[Unit]
+Description=FacePresence — Face Attendance
+After=network.target mariadb.service mysql.service
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/opt/facepresence
+ExecStart=/usr/bin/php -d session.save_path=/opt/facepresence/var/sessions -S 127.0.0.1:8000 -t /opt/facepresence /opt/facepresence/router.php
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

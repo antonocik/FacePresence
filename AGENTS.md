@@ -20,9 +20,13 @@ php -S 0.0.0.0:8000 -t . router.php
   Hanya `index.html`, `assets/`, dan `downloads/` yang disajikan; `.env`, `bin/`,
   `database/`, dan `api/bootstrap.php` diblokir. `.htaccess` melakukan hal yang
   sama di Apache.
-- `/downloads/` — halaman unduhan + arsip `facepresence-{all,html,php,python}.zip`.
-  Arsip dibuat dari source dan tidak boleh memuat `.env`, `data/`, foto, atau
-  database.
+- `/downloads/` — halaman unduhan installer + arsip source
+  `facepresence-{all,html,php,python}.zip`. Installer: Windows `.exe`, macOS
+  `.zip`, Linux `.deb`/`.tar.gz`, dan Docker universal. Arsip dibuat dari source
+  dan tidak boleh memuat `.env`, `data/`, foto, atau database.
+- `installer/` — skrip dan build installer lintas OS. Build ulang semua artefak:
+  `bash installer/build.sh` (butuh `dpkg-deb`, `makensis`, `zip`, `rsync`).
+  Detail ada di `installer/README.md`.
 - `api/bootstrap.php` — loader `.env`, PDO MySQL, session, CSRF, helper JSON.
 - `api/index.php` — endpoint `health`, `session`, `login`, `logout`, `state`,
   `password`, `kiosk/state`, `kiosk/attendance`.

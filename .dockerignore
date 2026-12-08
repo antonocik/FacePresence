@@ -1,0 +1,8 @@
+.git
+.agents
+installer/build
+**/.env
+**/__pycache__
+html/downloads/FacePresence-*
+html/downloads/facepresence_*.deb
+html/downloads/SHA256SUMS.txt

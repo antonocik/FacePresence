@@ -1,0 +1,24 @@
+#!/bin/sh
+set -e
+
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  systemctl enable --now mariadb >/dev/null 2>&1 || systemctl enable --now mysql >/dev/null 2>&1 || true
+fi
+
+if [ -d /opt/facepresence ]; then
+  mkdir -p /opt/facepresence/var/sessions
+  chown -R www-data:www-data /opt/facepresence/var 2>/dev/null || true
+  if [ -x /usr/bin/php ]; then
+    if ! (cd /opt/facepresence && php bin/setup.php --host=localhost --db=facepresence_html --app-user=facepresence --app-pass=facepresence123 --admin-user=admin --admin-pass=admin123) >/tmp/facepresence-setup.log 2>&1; then
+      echo "FacePresence: setup database otomatis gagal. Lihat /tmp/facepresence-setup.log" >&2
+      echo "Jalankan manual: cd /opt/facepresence && sudo php bin/setup.php" >&2
+    fi
+  fi
+fi
+
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl enable --now facepresence.service >/dev/null 2>&1 || true
+fi
+
+exit 0

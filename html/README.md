@@ -80,13 +80,26 @@ curl http://localhost:8000/api/health
 
 ## Paket unduhan
 
-Saat server berjalan, buka `http://localhost:8000/downloads/` untuk halaman
-unduhan. Arsip yang tersedia:
+Saat server berjalan, buka `http://localhost:8000/downloads/` untuk installer
+dan paket source.
+
+Installer:
+
+- `FacePresence-Setup-Windows.exe` — Windows
+- `FacePresence-macOS-Installer.zip` — macOS
+- `facepresence_1.0.0_all.deb` — Debian/Ubuntu
+- `FacePresence-Linux-Installer.tar.gz` — Linux universal
+- `FacePresence-Docker-Installer.zip` — Docker untuk semua OS
+- `FacePresence-Installer-All.zip` — semua installer + checksum
+
+Source:
 
 - `facepresence-all.zip` — semua versi (HTML + MySQL, PHP + MySQL, Python legacy)
 - `facepresence-html.zip` — versi HTML + MySQL ini
 - `facepresence-php.zip` — versi PHP + MySQL
 - `facepresence-python.zip` — versi Python legacy
+
+Panduan lengkap: [`installer/README.md`](../installer/README.md).
 
 Arsip hanya berisi kode sumber dan dokumentasi. File `.env`, database, foto
 absensi, dan data pribadi tidak disertakan.

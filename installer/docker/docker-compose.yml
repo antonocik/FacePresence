@@ -1,0 +1,43 @@
+name: facepresence
+
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-facepresence_root}
+      MARIADB_ROOT_HOST: "%"
+      MARIADB_DATABASE: ${DB_NAME:-facepresence_html}
+      MARIADB_USER: ${DB_USER:-facepresence}
+      MARIADB_PASSWORD: ${DB_PASS:-facepresence123}
+      MARIADB_AUTO_UPGRADE: "1"
+    volumes:
+      - facepresence_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  web:
+    build:
+      context: ../..
+      dockerfile: installer/docker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-facepresence_html}
+      DB_USER: ${DB_USER:-facepresence}
+      DB_PASS: ${DB_PASS:-facepresence123}
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-facepresence_root}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASS: ${ADMIN_PASS:-admin123}
+    ports:
+      - "${APP_PORT:-8080}:80"
+
+volumes:
+  facepresence_db:

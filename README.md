@@ -112,15 +112,27 @@ Panduan lengkap ada di **[html/README.md](html/README.md)**.
 | Wajah | OpenCV Haar Cascade + LBPH (Python 3) |
 | Model | `php/storage/model.yml`, dilatih ulang otomatis saat pendaftaran |
 
-## Unduhan
+## Unduhan & installer
 
-Jalankan versi HTML + MySQL lalu buka `/downloads/` untuk mengunduh paket source:
+Jalankan versi HTML + MySQL lalu buka `/downloads/` untuk installer dan paket source.
+
+Installer siap pakai:
+
+- `FacePresence-Setup-Windows.exe` — Windows (NSIS)
+- `FacePresence-macOS-Installer.zip` — macOS (Homebrew)
+- `facepresence_1.0.0_all.deb` — Debian/Ubuntu
+- `FacePresence-Linux-Installer.tar.gz` — Linux universal
+- `FacePresence-Docker-Installer.zip` — Windows/macOS/Linux via Docker
+- `FacePresence-Installer-All.zip` — semua installer + checksum
+
+Paket source:
 
 - `facepresence-all.zip` — semua versi
 - `facepresence-html.zip` — HTML + MySQL
 - `facepresence-php.zip` — PHP + MySQL
 - `facepresence-python.zip` — Python legacy
 
+Panduan installer lengkap ada di [installer/README.md](installer/README.md).
 Arsip tidak menyertakan `.env`, database, atau data absensi.
 
 ## Versi lain

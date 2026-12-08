@@ -11,3 +11,9 @@ Options -Indexes
 
 RedirectMatch 404 ^/(?:.*/)?(?:bin|database)/
 RedirectMatch 404 ^/(?:.*/)?api/bootstrap\.php$
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^api/(.*)$ api/index.php [QSA,L]
+</IfModule>

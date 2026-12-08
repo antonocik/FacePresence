@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unduh FacePresence</title>
+  <style>
+    :root {
+      --bg: #f4f5fb;
+      --card: #ffffff;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #e5e8f0;
+      --brand: #4f46e5;
+      --brand-soft: #eef0ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #e9e7ff 0, transparent 34rem), var(--bg);
+      color: var(--ink);
+    }
+    main { max-width: 920px; margin: 0 auto; padding: 56px 22px 72px; }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 36px; }
+    .mark {
+      width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;
+      color: #fff; font-weight: 800; font-size: 20px;
+      background: linear-gradient(135deg, #6d5efc, #4338ca);
+      box-shadow: 0 10px 24px rgba(79, 70, 229, .28);
+    }
+    .brand strong { display: block; font-size: 17px; letter-spacing: -.01em; }
+    .brand span { display: block; color: var(--muted); font-size: 11px; letter-spacing: .16em; }
+    h1 { margin: 0 0 10px; font-size: clamp(30px, 5vw, 46px); letter-spacing: -.04em; line-height: 1.05; }
+    .lead { margin: 0 0 30px; max-width: 660px; color: var(--muted); line-height: 1.65; font-size: 15px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .card {
+      display: flex; flex-direction: column; gap: 10px; padding: 22px;
+      background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(23, 32, 51, .05);
+    }
+    .card.featured { border-color: #c7c2ff; background: linear-gradient(180deg, #fff, #faf9ff); }
+    .tag {
+      align-self: flex-start; padding: 4px 9px; border-radius: 999px;
+      background: var(--brand-soft); color: var(--brand); font-size: 11px; font-weight: 700;
+    }
+    h2 { margin: 0; font-size: 17px; letter-spacing: -.015em; }
+    .card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .meta { color: #98a2b3; font-size: 11px; }
+    .btn {
+      margin-top: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 40px; padding: 0 15px; border-radius: 11px; text-decoration: none;
+      background: var(--brand); color: #fff; font-size: 13px; font-weight: 700;
+    }
+    .btn:hover { background: #4338ca; }
+    .btn.secondary { background: #eef0ff; color: var(--brand); }
+    .btn.secondary:hover { background: #e2e4ff; }
+    .section-head { margin: 38px 0 16px; }
+    .section-head h2 { font-size: 22px; letter-spacing: -.03em; }
+    .section-head p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .card.installer { border-color: #d8d5ff; }
+    .card.installer .tag { background: #ecfdf3; color: #067647; }
+    .note {
+      margin-top: 22px; padding: 16px 18px; border: 1px solid #f2d6a2; border-radius: 14px;
+      background: #fffaf0; color: #7a4b00; font-size: 13px; line-height: 1.6;
+    }
+    .back { display: inline-block; margin-top: 24px; color: var(--brand); text-decoration: none; font-size: 13px; font-weight: 700; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } main { padding-top: 34px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">
+      <div class="mark">F</div>
+      <div><strong>FacePresence</strong><span>FACE ATTENDANCE</span></div>
+    </div>
+
+    <h1>Unduh FacePresence</h1>
+    <p class="lead">Installer siap pakai untuk Windows, macOS, dan Linux. Tersedia juga paket Docker universal serta kode sumber lengkap. Kredensial <code>.env</code>, database, foto absensi, dan data pribadi tidak disertakan.</p>
+
+    <div class="section-head">
+      <h2>Installer</h2>
+      <p>Pilih sesuai sistem operasi. Login default: <code>admin</code> / <code>admin123</code>.</p>
+    </div>
+
+    <div class="grid">
+      <article class="card installer featured">
+        <span class="tag">PALING MUDAH</span>
+        <h2>Windows</h2>
+        <p>Installer <code>.exe</code> dengan wizard, shortcut Desktop, dan setup database. PHP/MariaDB dicoba dipasang via winget.</p>
+        <span class="meta">EXE · sekitar 376 KB</span>
+        <a class="btn" href="FacePresence-Setup-Windows.exe" download>Unduh installer Windows</a>
+      </article>
+
+      <article class="card installer">
+        <span class="tag">MACOS</span>
+        <h2>macOS</h2>
+        <p>Ekstrak lalu klik dua kali <code>Install FacePresence.command</code>. Membutuhkan Homebrew untuk PHP + MariaDB.</p>
+        <span class="meta">ZIP · sekitar 505 KB</span>
+        <a class="btn" href="FacePresence-macOS-Installer.zip" download>Unduh installer macOS</a>
+      </article>
+
+      <article class="card installer">
+        <span class="tag">LINUX</span>
+        <h2>Linux</h2>
+        <p>Paket Debian/Ubuntu dengan systemd service. Tersedia juga installer universal untuk distro lain.</p>
+        <span class="meta">DEB · sekitar 221 KB · TAR.GZ · sekitar 460 KB</span>
+        <a class="btn" href="facepresence_1.0.0_all.deb" download>Unduh .deb</a>
+        <a class="btn secondary" href="FacePresence-Linux-Installer.tar.gz" download>Unduh tar.gz</a>
+      </article>
+
+      <article class="card installer">
+        <span class="tag">SEMUA OS</span>
+        <h2>Docker Universal</h2>
+        <p>PHP + Apache + MariaDB dalam Docker Compose. Paling konsisten untuk Windows, macOS, dan Linux.</p>
+        <span class="meta">ZIP · sekitar 505 KB</span>
+        <a class="btn" href="FacePresence-Docker-Installer.zip" download>Unduh installer Docker</a>
+      </article>
+    </div>
+
+    <div class="grid" style="margin-top:14px">
+      <article class="card">
+        <span class="tag">PAKET LENGKAP</span>
+        <h2>Semua installer</h2>
+        <p>Windows EXE, macOS ZIP, Linux DEB/TAR.GZ, Windows portable, dan Docker dalam satu arsip.</p>
+        <span class="meta">ZIP · sekitar 2,5 MB</span>
+        <a class="btn" href="FacePresence-Installer-All.zip" download>Unduh semua installer</a>
+      </article>
+      <article class="card">
+        <span class="tag">VERIFIKASI</span>
+        <h2>Checksum SHA-256</h2>
+        <p>Gunakan checksum untuk memastikan file installer tidak berubah saat diunduh.</p>
+        <span class="meta">TXT · kecil</span>
+        <a class="btn secondary" href="SHA256SUMS.txt" download>Unduh SHA256SUMS</a>
+      </article>
+    </div>
+
+    <div class="section-head">
+      <h2>Kode sumber</h2>
+      <p>Untuk pengembangan, audit, atau menjalankan versi lama.</p>
+    </div>
+
+    <div class="grid">
+      <article class="card">
+        <span class="tag">PALING LENGKAP</span>
+        <h2>Semua versi</h2>
+        <p>HTML + MySQL, PHP + MySQL, dan Python legacy dalam satu arsip.</p>
+        <span class="meta">ZIP · sekitar 204 KB</span>
+        <a class="btn secondary" href="facepresence-all.zip" download>Unduh semua source</a>
+      </article>
+
+      <article class="card">
+        <span class="tag">RINGAN</span>
+        <h2>HTML + MySQL</h2>
+        <p>Frontend vanilla + API PHP + MySQL, pengenalan wajah face-api.js.</p>
+        <span class="meta">ZIP · sekitar 64 KB</span>
+        <a class="btn secondary" href="facepresence-html.zip" download>Unduh HTML + MySQL</a>
+      </article>
+
+      <article class="card">
+        <span class="tag">SERVER-RENDERED</span>
+        <h2>PHP + MySQL</h2>
+        <p>PHP 8.2 + MySQL port 3306, pengenalan wajah OpenCV LBPH.</p>
+        <span class="meta">ZIP · sekitar 80 KB</span>
+        <a class="btn secondary" href="facepresence-php.zip" download>Unduh PHP + MySQL</a>
+      </article>
+
+      <article class="card">
+        <span class="tag">LEGACY</span>
+        <h2>Python + SQLite</h2>
+        <p>FastAPI, SQLAlchemy, SQLite, dan OpenCV LBPH.</p>
+        <span class="meta">ZIP · sekitar 68 KB</span>
+        <a class="btn secondary" href="facepresence-python.zip" download>Unduh Python</a>
+      </article>
+    </div>
+
+    <div class="note">
+      <strong>Sebelum menjalankan:</strong> gunakan HTTPS jika diakses dari jaringan lain, lalu ganti password default <code>admin123</code> melalui menu Pengaturan. Untuk kiosk, daftarkan wajah karyawan terlebih dahulu.
+    </div>
+
+    <a class="back" href="../">← Kembali ke FacePresence</a>
+  </main>
+</body>
+</html>

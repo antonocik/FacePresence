@@ -92,7 +92,7 @@ $envTemplate = is_file($envPath)
     ? (string) file_get_contents($envPath)
     : (string) file_get_contents(dirname(__DIR__) . '/.env.example');
 foreach ([
-    'DB_HOST' => '127.0.0.1',
+    'DB_HOST' => $host,
     'DB_PORT' => $port,
     'DB_NAME' => $dbName,
     'DB_USER' => $appUser,
