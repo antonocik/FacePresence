@@ -162,6 +162,18 @@ Untuk produksi Apache/Nginx, arahkan document root ke folder `public/`.
 
 ## Database
 
+Secara default aplikasi terhubung ke `127.0.0.1:3306` dengan database
+`facepresence`. Pastikan server MySQL/MariaDB benar-benar mendengarkan port itu:
+
+```bash
+ss -ltnp | grep 3306
+mysqladmin -h 127.0.0.1 -P 3306 -u facepresence -pfacepresence123 ping
+curl http://localhost:8000/health
+```
+
+Respons `/health` memuat `"database":"mysql"` dan `"database_port":3306`.
+Menu **Pengaturan → Informasi** juga menampilkan host, port, dan nama database.
+
 | Tabel | Isi |
 | --- | --- |
 | `admins` | Akun administrator (hash bcrypt) |

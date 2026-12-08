@@ -1,9 +1,9 @@
 # AGENTS.md — Catatan Proyek FacePresence
 
-Aplikasi absensi karyawan dengan pengenalan wajah. Versi utama sekarang **pure
-HTML/CSS/JavaScript** di `html/` (localStorage + face-api.js, tanpa backend).
-Versi PHP + MySQL ada di `php/`; versi Python legacy (FastAPI + SQLite + OpenCV
-LBPH) ada di `app/`.
+Aplikasi absensi karyawan dengan pengenalan wajah. Versi utama sekarang **PHP
+8.2 + MySQL/MariaDB** di `php/`; database berjalan di port **3306**. Versi pure
+HTML/CSS/JavaScript ada di `html/` (localStorage + face-api.js, tanpa backend);
+versi Python legacy (FastAPI + SQLite + OpenCV LBPH) ada di `app/`.
 
 ## Versi Pure HTML (`html/`)
 
@@ -33,16 +33,21 @@ python3 -m http.server 8000      # atau buka index.html langsung
   "tidak ada wajah".
 - Tidak ada build step. Uji sintaks: `node --check assets/js/*.js`.
 
-## Perintah PHP (`php/`)
+## Perintah PHP + MySQL (`php/`)
+
+Pastikan MySQL/MariaDB berjalan di **port 3306** (`DB_PORT=3306` di `.env`).
 
 ```bash
+sudo service mariadb start      # Linux; Windows: net start mysql
 cd php
-php bin/setup.php        # database, user, tabel, .env, seed
-php bin/check.php        # diagnosa
-./run.sh                 # http://localhost:8000
+php bin/setup.php               # database, user, tabel, .env
+php bin/check.php               # diagnosa + port database
+php bin/seed.php --with-demo-face
+./run.sh                        # http://localhost:8000
 ```
 
-Windows: `.\run.bat`. Detail ada di `php/README.md`.
+Windows: `.\run.bat`. Detail ada di `php/README.md`. Endpoint `/health`
+mengembalikan `database_port` untuk verifikasi koneksi.
 
 ## Perintah Python (legacy)
 
@@ -95,10 +100,10 @@ diabaikan git. Test memakai `ATTENDANCE_DATA_DIR` sementara dari `tests/conftest
 
 ## Status
 
-Versi pure HTML selesai: login, dashboard, CRUD karyawan, pendaftaran wajah
-(kamera/upload), kiosk, absensi manual, izin/cuti, laporan, CSV, pengaturan, dan
-backup JSON. Model face-api.js berhasil dimuat dan deteksi wajah 128-D
-terverifikasi di browser.
+Versi PHP + MySQL adalah versi utama: login, dashboard, CRUD karyawan,
+pendaftaran wajah (kamera/upload), kiosk, absensi manual, izin/cuti, laporan,
+CSV, dan pengaturan. Database MySQL/MariaDB berjalan di port 3306; koneksi,
+tabel, seed, dan pengenalan wajah OpenCV sudah diuji end-to-end.
 
-Versi PHP juga lengkap dan terverifikasi. Ide lanjutan: liveness detection,
-penyimpanan terpusat, dan audit log.
+Versi pure HTML tetap tersedia sebagai alternatif tanpa backend. Ide lanjutan:
+liveness detection, penyimpanan terpusat multi-cabang, dan audit log.

@@ -53,7 +53,7 @@ try {
     $tables = (int) $pdo->query(
         "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = " . $pdo->quote($env['DB_NAME'])
     )->fetchColumn();
-    $report('Koneksi database', true, $env['DB_USER'] . '@' . $env['DB_HOST'] . '/' . $env['DB_NAME']);
+    $report('Koneksi database', true, $env['DB_USER'] . '@' . $env['DB_HOST'] . ':' . $env['DB_PORT'] . '/' . $env['DB_NAME']);
     $report('Tabel database', $tables >= 5, $tables . ' tabel');
     $report('Akun admin', (int) $pdo->query('SELECT COUNT(*) FROM admins')->fetchColumn() > 0);
     $report('Data karyawan', (int) $pdo->query('SELECT COUNT(*) FROM employees')->fetchColumn() > 0);

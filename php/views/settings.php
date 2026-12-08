@@ -123,6 +123,9 @@
       <div class="stat-line"><span>Toleransi</span><strong><?= e($settings['late_tolerance']) ?> menit</strong></div>
       <div class="stat-line"><span>Zona waktu</span><strong><?= e($settings['timezone']) ?></strong></div>
       <div class="stat-line"><span>Ambang wajah</span><strong><?= e($settings['recognition_threshold']) ?></strong></div>
+      <div class="stat-line"><span>Database</span><strong>MySQL</strong></div>
+      <div class="stat-line"><span>Host:Port</span><strong><?= e(config('db')['host']) ?>:<?= e(config('db')['port']) ?></strong></div>
+      <div class="stat-line"><span>Nama database</span><strong><?= e(config('db')['name']) ?></strong></div>
     </div>
   </div>
 </div>

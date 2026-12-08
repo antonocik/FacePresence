@@ -23,7 +23,16 @@ if ($method === 'POST' && !str_contains($_SERVER['CONTENT_TYPE'] ?? '', 'applica
 $router = new Router();
 
 $router->get('/health', static function (): void {
-    json_out(['status' => 'ok', 'app' => APP_NAME, 'version' => '2.0.0', 'database' => 'mysql']);
+    $db = config('db');
+    json_out([
+        'status' => 'ok',
+        'app' => APP_NAME,
+        'version' => '2.0.0',
+        'database' => 'mysql',
+        'database_host' => $db['host'],
+        'database_port' => (int) $db['port'],
+        'database_name' => $db['name'],
+    ]);
 });
 
 $router->get('/login', [new AuthController(), 'showLogin']);
