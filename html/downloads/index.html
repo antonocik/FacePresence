@@ -185,6 +185,8 @@
 
     <div class="note">
       <strong>Sebelum menjalankan:</strong> gunakan HTTPS jika diakses dari jaringan lain, lalu ganti password default <code>admin123</code> melalui menu Pengaturan. Untuk kiosk, daftarkan wajah karyawan terlebih dahulu.
+      <br><br>
+      <strong>Installer Windows gagal?</strong> Buka log <code>%TEMP%\facepresence-install.log</code>, pastikan PHP 8.1+ dengan <code>pdo_mysql</code> dan MySQL berjalan di port 3306. Jika root MySQL memakai password, masukkan saat diminta atau jalankan installer dari PowerShell dengan <code>-RootPass</code>.
     </div>
 
     <a class="back" href="../">← Kembali ke FacePresence</a>

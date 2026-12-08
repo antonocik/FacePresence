@@ -127,6 +127,29 @@ Menghapus database Docker:
 docker compose -f installer/docker/docker-compose.yml down -v
 ```
 
+## Jika instalasi Windows gagal
+
+Installer sekarang menampilkan pesan error dan menyimpan log di:
+
+```text
+%TEMP%\facepresence-install.log
+```
+
+Periksa hal berikut:
+
+1. PHP 8.1+ terpasang dan `php -m` menampilkan `pdo_mysql`.
+2. MySQL/MariaDB berjalan di port 3306. Untuk XAMPP/Laragon, nyalakan MySQL
+   dari panel aplikasinya.
+3. Jika root MySQL memakai password, masukkan saat installer meminta, atau
+   jalankan dari PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\windows\install.ps1 -RootPass "password-root"
+```
+
+4. Jika pemasangan PHP/MariaDB atau service MySQL gagal, jalankan PowerShell
+   sebagai Administrator.
+
 ## Login default
 
 - URL: `http://localhost:8000` (native) atau `http://localhost:8080` (Docker)

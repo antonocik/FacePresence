@@ -14,6 +14,18 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$LogPath = Join-Path $env:TEMP 'facepresence-install.log'
+try { Start-Transcript -Path $LogPath -Force | Out-Null } catch { $LogPath = $null }
+
+trap {
+    $message = $_.Exception.Message
+    Write-Host ""
+    Write-Host "✗ Instalasi gagal: $message" -ForegroundColor Red
+    if ($LogPath) { Write-Host "  Log lengkap: $LogPath" -ForegroundColor Yellow }
+    try { Stop-Transcript | Out-Null } catch {}
+    exit 1
+}
+
 $PackageRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $SourceDir = Join-Path $PackageRoot 'html'
 
@@ -33,17 +45,29 @@ function Find-Php {
         (Join-Path $env:ProgramFiles 'PHP\php.exe'),
         'C:\php\php.exe',
         'C:\xampp\php\php.exe',
-        'C:\laragon\bin\php\php.exe'
+        'C:\laragon\bin\php\php.exe',
+        'C:\ProgramData\chocolatey\bin\php.exe'
     )
     foreach ($candidate in $candidates) {
         if (Test-Path $candidate) { return $candidate }
     }
 
-    if (Test-Path $env:ProgramFiles) {
-        foreach ($directory in Get-ChildItem -Path $env:ProgramFiles -Directory -Filter 'PHP*' -ErrorAction SilentlyContinue) {
-            $found = Get-ChildItem -Path $directory.FullName -Filter 'php.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-            if ($found) { return $found.FullName }
-        }
+    $patterns = @(
+        (Join-Path $env:ProgramFiles 'PHP\*\php.exe'),
+        'C:\xampp\php\php.exe',
+        'C:\laragon\bin\php\*\php.exe',
+        'C:\tools\php*\php.exe',
+        'C:\ProgramData\chocolatey\bin\php.exe'
+    )
+    foreach ($pattern in $patterns) {
+        $found = Get-ChildItem -Path $pattern -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($found) { return $found.FullName }
+    }
+
+    $where = Get-Command where.exe -ErrorAction SilentlyContinue
+    if ($where) {
+        $found = & $where.Source php.exe 2>$null | Select-Object -First 1
+        if ($found -and (Test-Path $found)) { return $found }
     }
     return $null
 }
@@ -54,10 +78,23 @@ function Find-Mysql {
 
     $candidates = @(
         'C:\xampp\mysql\bin\mysql.exe',
-        'C:\laragon\bin\mysql\mysql.exe'
+        'C:\laragon\bin\mysql\mysql.exe',
+        'C:\ProgramData\chocolatey\bin\mysql.exe'
     )
     foreach ($candidate in $candidates) {
         if (Test-Path $candidate) { return $candidate }
+    }
+
+    $patterns = @(
+        'C:\xampp\mysql\bin\mysql.exe',
+        'C:\laragon\bin\mysql\*\bin\mysql.exe',
+        'C:\Program Files\MariaDB*\bin\mysql.exe',
+        'C:\Program Files\MySQL\MySQL Server*\bin\mysql.exe',
+        'C:\ProgramData\chocolatey\bin\mysql.exe'
+    )
+    foreach ($pattern in $patterns) {
+        $found = Get-ChildItem -Path $pattern -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($found) { return $found.FullName }
     }
 
     foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
@@ -74,6 +111,11 @@ Write-Host "URL         : http://localhost:$Port"
 Write-Host "Database    : $DbName"
 Write-Host ""
 
+$isAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (!$isAdmin) {
+    Write-Warning "Installer berjalan tanpa hak Administrator. Pemasangan PHP/MariaDB dan menyalakan service MySQL mungkin gagal; jalankan sebagai Administrator jika perlu."
+}
+
 Write-Step "Memeriksa PHP..."
 $php = Find-Php
 if (!$php -and !$NoDeps) {
@@ -87,6 +129,12 @@ if (!$php -and !$NoDeps) {
 if (!$php) {
     throw "PHP 8.1+ tidak ditemukan. Pasang PHP dari https://windows.php.net/download/ atau gunakan XAMPP/Laragon, lalu jalankan installer lagi."
 }
+
+$phpVersion = (& $php -r 'echo PHP_VERSION;' 2>$null | Select-Object -First 1)
+if ($phpVersion -and ([version]$phpVersion -lt [version]'8.1.0')) {
+    throw "PHP $phpVersion terlalu lama. FacePresence membutuhkan PHP 8.1+."
+}
+Write-Host "  PHP: $php ($phpVersion)"
 
 $modules = & $php -m 2>$null
 if ($modules -notcontains 'pdo_mysql') {
@@ -113,12 +161,16 @@ $dbReachable = Test-NetConnection -ComputerName '127.0.0.1' -Port 3306 -Informat
 if (!$service -and !$dbReachable) {
     throw "MySQL/MariaDB tidak berjalan. Pasang MariaDB/MySQL atau nyalakan MySQL dari XAMPP/Laragon, lalu jalankan installer lagi."
 }
-if ($service -and $service.Status -ne 'Running') {
+if ($service -and $service.Status -ne 'Running' -and !$dbReachable) {
     Write-Step "Menyalakan service $($service.Name)..."
     if ($DryRun) {
         Write-Host "+ Start-Service $($service.Name)"
     } else {
-        Start-Service $service.Name
+        try {
+            Start-Service $service.Name
+        } catch {
+            throw "Tidak dapat menyalakan service '$($service.Name)'. Jalankan installer sebagai Administrator, atau nyalakan MySQL dari XAMPP/Laragon."
+        }
     }
 }
 
@@ -153,9 +205,32 @@ if ($RootPass) { $setupArgs += "--root-pass=$RootPass" }
 if ($DryRun) {
     Write-Host "+ & '$php' $($setupArgs -join ' ')"
 } else {
-    & $php @setupArgs
-    if ($LASTEXITCODE -ne 0) {
-        throw "Setup database gagal. Jika root MySQL memakai password, jalankan installer dengan -RootPass 'password'."
+    $setupOutput = & $php @setupArgs 2>&1
+    $setupOutput | ForEach-Object { Write-Host $_ }
+    $setupCode = $LASTEXITCODE
+
+    if ($setupCode -ne 0 -and !$RootPass -and [Environment]::UserInteractive) {
+        $setupText = ($setupOutput -join "`n")
+        if ($setupText -match 'Access denied|1045') {
+            Write-Warning "MySQL menolak login root tanpa password."
+            $secure = Read-Host "Masukkan password root MySQL (kosongkan jika tidak ada)" -AsSecureString
+            $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+            try {
+                $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr)
+            } finally {
+                [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+            }
+            if ($plain) {
+                $setupArgs += "--root-pass=$plain"
+                $setupOutput = & $php @setupArgs 2>&1
+                $setupOutput | ForEach-Object { Write-Host $_ }
+                $setupCode = $LASTEXITCODE
+            }
+        }
+    }
+
+    if ($setupCode -ne 0) {
+        throw "Setup database gagal. Periksa pesan di atas. Jika root MySQL memakai password, jalankan installer dengan -RootPass 'password'."
     }
 }
 
@@ -224,3 +299,5 @@ Write-Host "  Buka   : http://localhost:$Port"
 Write-Host "  Login  : $AdminUser / $AdminPass"
 Write-Host "  Folder : $InstallDir"
 Write-Host "  Ubah password default melalui menu Pengaturan."
+if ($LogPath) { Write-Host "  Log    : $LogPath" }
+try { Stop-Transcript | Out-Null } catch {}
