@@ -37,6 +37,20 @@ function Write-Step([string]$Message) {
     Write-Host "• $Message" -ForegroundColor Cyan
 }
 
+function Test-DbPort {
+    $client = New-Object System.Net.Sockets.TcpClient
+    try {
+        $async = $client.BeginConnect('127.0.0.1', 3306, $null, $null)
+        if (!$async.AsyncWaitHandle.WaitOne(1000)) { return $false }
+        $client.EndConnect($async)
+        return $true
+    } catch {
+        return $false
+    } finally {
+        $client.Close()
+    }
+}
+
 function Find-Php {
     $command = Get-Command php.exe -ErrorAction SilentlyContinue
     if ($command) { return $command.Source }
@@ -57,7 +71,8 @@ function Find-Php {
         'C:\xampp\php\php.exe',
         'C:\laragon\bin\php\*\php.exe',
         'C:\tools\php*\php.exe',
-        'C:\ProgramData\chocolatey\bin\php.exe'
+        'C:\ProgramData\chocolatey\bin\php.exe',
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\*\php.exe')
     )
     foreach ($pattern in $patterns) {
         $found = Get-ChildItem -Path $pattern -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -89,8 +104,10 @@ function Find-Mysql {
         'C:\xampp\mysql\bin\mysql.exe',
         'C:\laragon\bin\mysql\*\bin\mysql.exe',
         'C:\Program Files\MariaDB*\bin\mysql.exe',
+        'C:\Program Files\MariaDB*\bin\mariadb.exe',
         'C:\Program Files\MySQL\MySQL Server*\bin\mysql.exe',
-        'C:\ProgramData\chocolatey\bin\mysql.exe'
+        'C:\ProgramData\chocolatey\bin\mysql.exe',
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\*\bin\mysql.exe')
     )
     foreach ($pattern in $patterns) {
         $found = Get-ChildItem -Path $pattern -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -121,8 +138,11 @@ $php = Find-Php
 if (!$php -and !$NoDeps) {
     $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
     if ($winget) {
-        Write-Step "PHP belum ada; mencoba memasang lewat winget..."
-        & $winget.Source install --id PHP.PHP --exact --silent --accept-package-agreements --accept-source-agreements
+        foreach ($package in @('PHP.PHP.8.4', 'PHP.PHP.8.3', 'PHP.PHP.8.2')) {
+            Write-Step "PHP belum ada; mencoba memasang $package lewat winget..."
+            & $winget.Source install --id $package --exact --silent --accept-package-agreements --accept-source-agreements
+            if ($LASTEXITCODE -eq 0) { break }
+        }
         $php = Find-Php
     }
 }
@@ -142,26 +162,35 @@ if ($modules -notcontains 'pdo_mysql') {
 }
 
 Write-Step "Memeriksa MySQL/MariaDB..."
+$dbReachable = Test-DbPort
 $mysql = Find-Mysql
 $services = Get-Service -Name 'MariaDB*', 'MySQL*', 'mysql*' -ErrorAction SilentlyContinue
 $service = $services | Where-Object { $_.Status -eq 'Running' } | Select-Object -First 1
 if (!$service) { $service = $services | Select-Object -First 1 }
-if (!$service -and !$NoDeps) {
+
+if (!$dbReachable -and !$service -and !$NoDeps) {
     $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
     if ($winget) {
-        Write-Step "MySQL/MariaDB belum ada; mencoba memasang MariaDB lewat winget..."
-        & $winget.Source install --id MariaDB.MariaDB --exact --silent --accept-package-agreements --accept-source-agreements
-        $services = Get-Service -Name 'MariaDB*', 'MySQL*', 'mysql*' -ErrorAction SilentlyContinue
-        $service = $services | Where-Object { $_.Status -eq 'Running' } | Select-Object -First 1
-        if (!$service) { $service = $services | Select-Object -First 1 }
+        Write-Step "MySQL/MariaDB belum ada; memasang MariaDB lewat winget..."
+        & $winget.Source install --id MariaDB.Server --exact --silent --scope machine --accept-package-agreements --accept-source-agreements
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "winget gagal memasang MariaDB (exit $LASTEXITCODE). Mencoba mendeteksi instalasi yang sudah ada..."
+        }
+        for ($attempt = 1; $attempt -le 30; $attempt++) {
+            $services = Get-Service -Name 'MariaDB*', 'MySQL*', 'mysql*' -ErrorAction SilentlyContinue
+            $service = $services | Where-Object { $_.Status -eq 'Running' } | Select-Object -First 1
+            if (!$service) { $service = $services | Select-Object -First 1 }
+            $dbReachable = Test-DbPort
+            if ($dbReachable) { break }
+            Start-Sleep -Seconds 2
+        }
         $mysql = Find-Mysql
+    } else {
+        Write-Warning "winget tidak tersedia; pasang MariaDB/MySQL secara manual."
     }
 }
-$dbReachable = Test-NetConnection -ComputerName '127.0.0.1' -Port 3306 -InformationLevel Quiet -WarningAction SilentlyContinue
-if (!$service -and !$dbReachable) {
-    throw "MySQL/MariaDB tidak berjalan. Pasang MariaDB/MySQL atau nyalakan MySQL dari XAMPP/Laragon, lalu jalankan installer lagi."
-}
-if ($service -and $service.Status -ne 'Running' -and !$dbReachable) {
+
+if (!$dbReachable -and $service -and $service.Status -ne 'Running') {
     Write-Step "Menyalakan service $($service.Name)..."
     if ($DryRun) {
         Write-Host "+ Start-Service $($service.Name)"
@@ -171,7 +200,15 @@ if ($service -and $service.Status -ne 'Running' -and !$dbReachable) {
         } catch {
             throw "Tidak dapat menyalakan service '$($service.Name)'. Jalankan installer sebagai Administrator, atau nyalakan MySQL dari XAMPP/Laragon."
         }
+        for ($attempt = 1; $attempt -le 15; $attempt++) {
+            if (Test-DbPort) { $dbReachable = $true; break }
+            Start-Sleep -Seconds 1
+        }
     }
+}
+
+if (!$dbReachable) {
+    throw "MySQL/MariaDB tidak berjalan di port 3306. Pasang MariaDB dari https://mariadb.org/download/ atau nyalakan MySQL dari XAMPP/Laragon, lalu jalankan installer lagi."
 }
 
 if (!$mysql) {
